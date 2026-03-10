@@ -1,0 +1,518 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>How might LLMs store facts | Chapter 7: Scaling Up</title>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <!-- KaTeX -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #0F0F1A;
+            --card-bg: #1A1A2E;
+            --card-bg-alt: #16213E;
+            --border: rgba(108,99,255,0.2);
+            --text-primary: #E8E8FF;
+            --text-muted: #8888AA;
+            --primary: #6C63FF;
+            --secondary: #FF6584;
+            --success: #43E97B;
+            --warning: #FFD93D;
+            --danger: #FF6B6B;
+            --info: #4ECDC4;
+            --gold: #FFD700;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Navigation */
+        nav {
+            background-color: var(--card-bg-alt);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.9rem;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        nav a {
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        nav a:hover { color: var(--text-primary); }
+        .nav-links { display: flex; gap: 1.5rem; }
+
+        /* Main Container */
+        main {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 3rem;
+        }
+
+        /* Sections */
+        section {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 2rem;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+
+        .sec-hook { border-left: 4px solid var(--primary); }
+        .sec-teach { border-left: 4px solid var(--info); }
+        .sec-boss { border-left: 4px solid var(--danger); }
+        .sec-reflect { border-left: 4px solid var(--success); }
+
+        h1, h2, h3 { color: var(--text-primary); margin-bottom: 1rem; }
+        h1 { font-size: 2.2rem; font-weight: 800; background: linear-gradient(90deg, var(--primary), var(--info)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        h2 { font-size: 1.5rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+
+        p { margin-bottom: 1rem; color: var(--text-primary); }
+
+        /* KaTeX Overrides */
+        .katex { color: #E8E8FF; }
+        .katex-display { overflow-x: auto; padding: 8px 0; }
+
+        /* Buttons */
+        button {
+            background: var(--card-bg-alt);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+            padding: 0.8rem 1.5rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        button:hover:not(:disabled) {
+            background: var(--primary);
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* --- BOSS BATTLE STYLES --- */
+        .boss-arena {
+            background: radial-gradient(circle at center, var(--card-bg-alt) 0%, var(--bg-color) 100%);
+            border: 2px solid var(--danger);
+            box-shadow: 0 0 30px rgba(255, 107, 107, 0.2);
+            text-align: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .battle-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding: 1rem;
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+        }
+
+        .entity { flex: 1; text-align: center; }
+        .entity h3 { margin-bottom: 0.5rem; font-size: 1.2rem; }
+        .player h3 { color: var(--info); }
+        .boss h3 { color: var(--danger); text-transform: uppercase; letter-spacing: 2px; }
+
+        .hp-bar-bg {
+            background: #333;
+            height: 20px;
+            border-radius: 10px;
+            width: 80%;
+            margin: 0 auto;
+            overflow: hidden;
+            border: 2px solid #222;
+            position: relative;
+        }
+
+        .hp-fill {
+            height: 100%;
+            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        #player-hp-fill { background: linear-gradient(90deg, var(--info), #2C9E96); width: 100%; }
+        #boss-hp-fill { background: linear-gradient(90deg, var(--danger), #CC0000); width: 100%; float: right; }
+
+        .battle-stage { display: none; padding: 1rem; min-height: 250px; }
+        .battle-stage.active { display: block; animation: fadeIn 0.5s ease; }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .btn-option { background: var(--card-bg); border: 2px solid var(--border); padding: 1rem; }
+        
+        /* Assembly UI */
+        .assembly-area { margin-top: 2rem; }
+        .slots { display: flex; justify-content: center; gap: 1rem; margin-bottom: 1.5rem; }
+        .slot {
+            width: 100px; height: 60px;
+            border: 2px dashed var(--text-muted);
+            border-radius: 8px;
+            display: flex; justify-content: center; align-items: center;
+            font-weight: bold; background: rgba(0,0,0,0.2);
+        }
+        .slot.filled { border-style: solid; border-color: var(--primary); background: var(--card-bg-alt); }
+        .pool { display: flex; justify-content: center; gap: 1rem; }
+        .pool-item { cursor: pointer; user-select: none; }
+
+        /* Animations */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+        .shaking { animation: shake 0.5s; }
+        .flash-red { animation: flashRed 0.5s; }
+        @keyframes flashRed { 0% { background-color: var(--bg-color); } 50% { background-color: rgba(255,0,0,0.2); } 100% { background-color: var(--bg-color); } }
+
+        /* Victory Screen */
+        #victory-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 15, 26, 0.95);
+            display: none; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 50; border-radius: 12px;
+        }
+        .gold-text {
+            font-size: 4rem; font-weight: 800; color: var(--gold);
+            text-shadow: 0 0 20px var(--gold), 0 0 40px var(--danger);
+            opacity: 0; transform: scale(0.5);
+        }
+        .explode-anim { animation: explodeText 1.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        @keyframes explodeText { 0% { opacity: 0; transform: scale(0.5); } 50% { opacity: 1; transform: scale(1.1); text-shadow: 0 0 50px #fff, 0 0 100px var(--gold); } 100% { opacity: 1; transform: scale(1); } }
+
+        /* Reflect Section */
+        textarea {
+            width: 100%; height: 100px; background: var(--bg-color); color: var(--text-primary);
+            border: 1px solid var(--border); border-radius: 6px; padding: 1rem; margin-top: 1rem;
+            font-family: inherit; resize: vertical;
+        }
+
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="course-title">Deep Learning </div>
+        <div class="nav-links">
+            <a href="../chapter_06/index.html">← Prev</a>
+            <span>Chapter 7 of 8</span>
+            <a href="../index.html">Home</a>
+            <a href="../chapter_08/index.html">Next →</a>
+        </div>
+    </nav>
+
+    <main>
+        <!-- HOOK -->
+        <section class="sec-hook">
+            <h2>Bookkeeping</h2>
+            <h1>Where do 175 Billion parameters live?</h1>
+            <p id="hook-text">
+                We've built the intricate mechanisms of the Transformer. The attention heads, the embedding spaces, the multi-layer perceptrons (MLPs). But now it's time to step back and look at the sheer <em>scale</em> of the machine.
+            </p>
+            <p>
+                GPT-3 is famous for its 175 Billion parameters. But they aren't distributed evenly. Let's do some math to find out who the real heavyweight of this architecture is.
+            </p>
+        </section>
+
+        <!-- BOSS BATTLE -->
+        <section class="sec-boss boss-arena" id="arena">
+            <h2>Boss Battle</h2>
+            <h1>The Parameter Colossus</h1>
+            <p>Defeat the colossus by correctly calculating and assembling its internal architecture.</p>
+
+            <div class="battle-header">
+                <div class="entity player">
+                    <h3>You</h3>
+                    <div class="hp-bar-bg"><div class="hp-fill" id="player-hp-fill"></div></div>
+                </div>
+                <div class="entity">
+                    <span style="font-size: 2rem; opacity: 0.5;">VS</span>
+                </div>
+                <div class="entity boss">
+                    <h3>MLP Stack</h3>
+                    <div class="hp-bar-bg"><div class="hp-fill" id="boss-hp-fill"></div></div>
+                </div>
+            </div>
+
+            <!-- Phase 1: Math -->
+            <div class="battle-stage active" id="stage-1">
+                <h3>Phase 1: The Up Projection</h3>
+                <p>The input embedding dimension for GPT-3 is <strong>12,288</strong>. The hidden dimension of the MLP is roughly four times that (approx. <strong>50,000</strong>).</p>
+                <div id="md-math-1">Calculate the approximate total number of parameters in the $W_{up}$ matrix alone.</div>
+                
+                <div class="options-grid">
+                    <button class="btn-option" onclick="handleAnswer(1, false)">~1.2 Million</button>
+                    <button class="btn-option" onclick="handleAnswer(1, true)">~604 Million</button>
+                    <button class="btn-option" onclick="handleAnswer(1, false)">~1.2 Billion</button>
+                </div>
+            </div>
+
+            <!-- Phase 2: Assembly -->
+            <div class="battle-stage" id="stage-2">
+                <h3>Phase 2: Block Assembly</h3>
+                <p>A single MLP block processes the vector sequence. Assemble the core sequence of operations correctly.</p>
+                
+                <div class="assembly-area">
+                    <div class="slots" id="assembly-slots">
+                        <div class="slot" data-index="0"></div>
+                        <div class="slot" data-index="1"></div>
+                        <div class="slot" data-index="2"></div>
+                    </div>
+                    <div class="pool" id="assembly-pool">
+                        <button class="pool-item" onclick="selectItem('W_down')">W_down</button>
+                        <button class="pool-item" onclick="selectItem('W_up')">W_up</button>
+                        <button class="pool-item" onclick="selectItem('ReLU')">ReLU</button>
+                    </div>
+                    <button style="margin-top: 1.5rem;" onclick="checkAssembly()">Engage Sequence</button>
+                </div>
+            </div>
+
+            <!-- Phase 3: Final Math -->
+            <div class="battle-stage" id="stage-3">
+                <h3>Phase 3: The Grand Total</h3>
+                <p>The $W_{up}$ and $W_{down}$ matrices together total roughly <strong>1.2 Billion</strong> parameters per block.</p>
+                <p>GPT-3 contains exactly <strong>96</strong> of these MLP blocks stacked sequentially.</p>
+                <p>What is the grand total of parameters devoted just to the MLPs?</p>
+                
+                <div class="options-grid">
+                    <button class="btn-option" onclick="handleAnswer(3, false)">~58 Billion</button>
+                    <button class="btn-option" onclick="handleAnswer(3, false)">~175 Billion</button>
+                    <button class="btn-option" onclick="handleAnswer(3, true)">~116 Billion</button>
+                </div>
+            </div>
+
+            <!-- Victory Overlay -->
+            <div id="victory-screen">
+                <div class="gold-text" id="victory-text">116 BILLION</div>
+                <p style="margin-top: 2rem; font-size: 1.2rem; color: #fff;">Parameters Defeated!</p>
+                <p style="color: var(--text-muted); max-width: 600px; text-align: center; margin-top: 1rem;">
+                    That's roughly two-thirds of the entire network's parameters residing solely in these MLP knowledge banks.
+                </p>
+                <button style="margin-top: 2rem; background: var(--success); border: none; color: #000;" onclick="closeVictory()">Continue</button>
+            </div>
+            
+            <!-- Defeat Overlay -->
+            <div id="defeat-screen" style="display:none; position: absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:50; flex-direction:column; justify-content:center; align-items:center;">
+                <h2 style="color: var(--danger); font-size: 3rem;">SYSTEM FAILURE</h2>
+                <p>You have run out of integrity.</p>
+                <button style="margin-top: 2rem;" onclick="location.reload()">Reboot Systems</button>
+            </div>
+        </section>
+
+        <!-- REFLECT -->
+        <section class="sec-reflect">
+            <h2>Reflect & Proceed</h2>
+            <p>If two-thirds of the parameters (116B out of 175B) are just the MLP matrices, what does that tell you about where the "knowledge" or "facts" of the model are likely stored compared to the routing mechanisms (Attention)?</p>
+            <textarea placeholder="Record your thoughts here..."></textarea>
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 2rem;">
+                <button id="complete-btn" style="background: var(--success); color: #000; border: none;">Mark Complete</button>
+                <a href="../chapter_08/index.html" style="color: var(--primary); text-decoration: none; font-weight: bold;">Proceed to Next Chapter →</a>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@9/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <script>
+        // Init Markdown & Math
+        document.getElementById('md-math-1').innerHTML = marked.parse(document.getElementById('md-math-1').innerHTML);
+        
+        renderMathInElement(document.body, {
+            delimiters: [
+                {left: '$$', right: '$$', display: true},
+                {left: '$', right: '$', display: false},
+                {left: '\\(', right: '\\)', display: false},
+                {left: '\\[', right: '\\]', display: true}
+            ],
+            throwOnError: false
+        });
+
+        // Boss Battle Logic
+        let playerHp = 3;
+        let bossHp = 3;
+        let currentStage = 1;
+
+        const playerFill = document.getElementById('player-hp-fill');
+        const bossFill = document.getElementById('boss-hp-fill');
+        const arena = document.getElementById('arena');
+
+        function updateHP() {
+            playerFill.style.width = `${(playerHp / 3) * 100}%`;
+            bossFill.style.width = `${(bossHp / 3) * 100}%`;
+            
+            if (playerHp <= 0) {
+                document.getElementById('defeat-screen').style.display = 'flex';
+            }
+            if (bossHp <= 0) {
+                triggerVictory();
+            }
+        }
+
+        function takeDamage(entity) {
+            if (entity === 'player') {
+                playerHp--;
+                arena.classList.add('flash-red', 'shaking');
+                setTimeout(() => arena.classList.remove('flash-red', 'shaking'), 500);
+            } else {
+                bossHp--;
+                document.querySelector('.boss').classList.add('shaking');
+                setTimeout(() => document.querySelector('.boss').classList.remove('shaking'), 500);
+            }
+            updateHP();
+        }
+
+        function nextStage() {
+            document.getElementById(`stage-${currentStage}`).classList.remove('active');
+            currentStage++;
+            if(document.getElementById(`stage-${currentStage}`)) {
+                document.getElementById(`stage-${currentStage}`).classList.add('active');
+            }
+        }
+
+        function handleAnswer(stageNum, isCorrect) {
+            if (isCorrect) {
+                takeDamage('boss');
+                if(bossHp > 0) nextStage();
+            } else {
+                takeDamage('player');
+            }
+        }
+
+        // Assembly Logic
+        let assemblyCurrent = [];
+        const expectedSequence = ['W_up', 'ReLU', 'W_down'];
+
+        function selectItem(itemName) {
+            if (assemblyCurrent.length >= 3) return;
+            
+            assemblyCurrent.push(itemName);
+            renderAssembly();
+            
+            // Disable button
+            const btns = document.querySelectorAll('.pool-item');
+            btns.forEach(btn => {
+                if(btn.innerText === itemName) btn.style.display = 'none';
+            });
+        }
+
+        function renderAssembly() {
+            const slots = document.querySelectorAll('.slot');
+            slots.forEach((slot, index) => {
+                if (assemblyCurrent[index]) {
+                    slot.innerText = assemblyCurrent[index];
+                    slot.classList.add('filled');
+                } else {
+                    slot.innerText = '';
+                    slot.classList.remove('filled');
+                }
+            });
+        }
+
+        function resetAssembly() {
+            assemblyCurrent = [];
+            renderAssembly();
+            const btns = document.querySelectorAll('.pool-item');
+            btns.forEach(btn => btn.style.display = 'block');
+        }
+
+        function checkAssembly() {
+            if (assemblyCurrent.length !== 3) {
+                alert("Fill all slots first!");
+                return;
+            }
+
+            let correct = true;
+            for(let i=0; i<3; i++){
+                if(assemblyCurrent[i] !== expectedSequence[i]) correct = false;
+            }
+
+            if (correct) {
+                takeDamage('boss');
+                if(bossHp > 0) nextStage();
+            } else {
+                takeDamage('player');
+                resetAssembly();
+            }
+        }
+
+        function triggerVictory() {
+            const vs = document.getElementById('victory-screen');
+            vs.style.display = 'flex';
+            document.getElementById('victory-text').classList.add('explode-anim');
+        }
+
+        function closeVictory() {
+            document.getElementById('victory-screen').style.display = 'none';
+            document.getElementById(`stage-3`).innerHTML = "<h3 style='color:var(--success)'>Boss Defeated!</h3><p>Architecture metrics successfully verified.</p>";
+        }
+
+        // Completion Tracking
+        const courseId = "completed_9-Jl0dxWQs8_ch7";
+        const completeBtn = document.getElementById('complete-btn');
+
+        if(localStorage.getItem(courseId)) {
+            completeBtn.innerText = "Completed ✓";
+            completeBtn.style.background = "transparent";
+            completeBtn.style.color = "var(--success)";
+            completeBtn.style.border = "1px solid var(--success)";
+            completeBtn.disabled = true;
+        }
+
+        completeBtn.addEventListener('click', () => {
+            localStorage.setItem(courseId, 'true');
+            completeBtn.innerText = "Completed ✓";
+            completeBtn.style.background = "transparent";
+            completeBtn.style.color = "var(--success)";
+            completeBtn.style.border = "1px solid var(--success)";
+            completeBtn.disabled = true;
+        });
+
+    </script>
+</body>
+</html>

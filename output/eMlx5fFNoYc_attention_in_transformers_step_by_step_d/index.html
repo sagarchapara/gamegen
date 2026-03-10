@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Attention in transformers, step-by-step | Deep Learning Chapter 6 — Interactive Course</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #6C63FF;
+      --secondary: #FF6584;
+      --accent: #43E97B;
+      --dark: #0F0F1A;
+      --card: #1A1A2E;
+      --card2: #16213E;
+      --border: rgba(108,99,255,0.2);
+      --text: #E8E8FF;
+      --muted: #8888AA;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--dark);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Animated background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 20% 20%, rgba(108,99,255,0.12) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 80%, rgba(255,101,132,0.08) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    /* Header */
+    .hero {
+      text-align: center;
+      padding: 80px 24px 48px;
+      position: relative;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(108,99,255,0.15);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 6px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--primary);
+      margin-bottom: 24px;
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 900;
+      line-height: 1.1;
+      background: linear-gradient(135deg, #fff 0%, var(--primary) 50%, var(--secondary) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 16px;
+    }
+
+    .hero-meta {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 32px;
+    }
+
+    .hero-meta span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .progress-bar-wrap {
+      max-width: 480px;
+      margin: 0 auto;
+      background: rgba(255,255,255,0.05);
+      border-radius: 100px;
+      height: 8px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      border-radius: 100px;
+      transition: width 1s ease;
+      width: 0%;
+    }
+
+    .progress-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+      text-align: center;
+    }
+
+    /* Chapters grid */
+    .chapters-section {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .chapters-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .chapter-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 24px;
+      display: grid;
+      grid-template-columns: 48px 1fr auto;
+      gap: 16px;
+      align-items: center;
+      text-decoration: none;
+      color: inherit;
+      transition: all 0.2s ease;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .chapter-card::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: var(--type-color, var(--primary));
+      border-radius: 3px 0 0 3px;
+    }
+
+    .chapter-card:hover {
+      border-color: var(--type-color, var(--primary));
+      transform: translateX(4px);
+      box-shadow: -4px 0 20px rgba(108,99,255,0.15);
+    }
+
+    .chapter-card.completed {
+      opacity: 0.85;
+    }
+
+    .chapter-card.completed::after {
+      content: '✓';
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #000;
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .chapter-number {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: rgba(108,99,255,0.1);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--type-color, var(--primary));
+      flex-shrink: 0;
+    }
+
+    .chapter-info { min-width: 0; }
+
+    .chapter-type-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--type-color, var(--primary));
+      background: rgba(108,99,255,0.1);
+      padding: 2px 8px;
+      border-radius: 100px;
+      margin-bottom: 6px;
+    }
+
+    .chapter-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chapter-objective {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chapter-duration {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .start-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      padding: 16px 40px;
+      border-radius: 100px;
+      text-decoration: none;
+      transition: all 0.2s;
+      margin-top: 40px;
+      border: none;
+      cursor: pointer;
+    }
+
+    .start-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 40px rgba(108,99,255,0.4);
+    }
+
+    .hero-cta {
+      text-align: center;
+    }
+
+    /* Stats row */
+    .stats-row {
+      display: flex;
+      justify-content: center;
+      gap: 32px;
+      flex-wrap: wrap;
+      margin: 40px 0;
+      padding: 24px;
+      background: var(--card);
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      max-width: 600px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .stat {
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    @media (max-width: 600px) {
+      .chapter-card { grid-template-columns: 40px 1fr; }
+      .chapter-duration { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-badge">🎓 Interactive Course</div>
+  <h1>Attention in transformers, step-by-step | Deep Learning Chapter 6</h1>
+  <div class="hero-meta">
+    <span>📺 3Blue1Brown</span>
+    <span>📚 8 Chapters</span>
+    <span>⏱️ ~27 min</span>
+  </div>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="progressFill"></div>
+  </div>
+  <p class="progress-label" id="progressLabel">Loading progress...</p>
+</div>
+
+<div class="chapters-section">
+  <p class="section-title">Learning Journey</p>
+
+  <div class="chapters-list">
+    <a href="chapter_01/index.html" class="chapter-card" data-chapter="1" style="--type-color: #FF6B6B">
+      <div class="chapter-number">1</div>
+      <div class="chapter-info">
+        <div class="chapter-type-badge">🎣 Hook</div>
+        <div class="chapter-title">The Magic of Contextual Meaning</div>
+        <div class="chapter-objective">By the end of this chapter, the learner will be able to explain the primary goal of the attention mechanism: transforming static word embeddings into context-aware representations.</div>
+      </div>
+      <div class="chapter-duration">~2m</div>
+    </a>
+    <a href="chapter_02/index.html" class="chapter-card" data-chapter="2" style="--type-color: #4ECDC4">
+      <div class="chapter-number">2</div>
+      <div class="chapter-info">
+        <div class="chapter-type-badge">🔍 Explore</div>
+        <div class="chapter-title">Uncovering the Meaning of 'Mole'</div>
+        <div class="chapter-objective">By the end of this chapter, the learner will be able to demonstrate how a single word can have vastly different vector representations depending on its surrounding text.</div>
+      </div>
+      <div class="chapter-duration">~3m</div>
+    </a>
+    <a href="chapter_03/index.html" class="chapter-card" data-chapter="3" style="--type-color: #45B7D1">
+      <div class="chapter-number">3</div>
+      <div class="chapter-info">
+        <div class="chapter-type-badge">📖 Guided Concept</div>
+        <div class="chapter-title">Asking the Right Questions (Queries)</div>
+        <div class="chapter-objective">By the end of this chapter, the learner will be able to define the Query matrix and describe how it maps a token's embedding into a space designed to 'ask' for contextual information.</div>
+      </div>
+      <div class="chapter-duration">~4m</div>
+    </a>
+    <a href="chapter_04/index.html" class="chapter-card" data-chapter="4" style="--type-color: #98D8C8">
+      <div class="chapter-number">4</div>
+      <div class="chapter-info">
+        <div class="chapter-type-badge">🔨 Build / Explain</div>
+        <div class="chapter-title">Matching Keys to Queries</div>
+        <div class="chapter-objective">By the end of this chapter, the learner will be able to construct an attention pattern grid by calculating dot products between Query and Key vectors and applying a softmax function.</div>
+      </div>
+      <div class="chapter-duration">~4m</div>
+    </a>
+    <a href="chapter_05/index.html" class="chapter-card" data-chapter="5" style="--type-color: #96CEB4">
+      <div class="chapter-number">5</div>
+      <div class="chapter-info">
+        <div class="chapter-type-badge">🧩 Practice Puzzle</div>
+        <div class="chapter-title">The Masking Puzzle</div>
+        <div class="chapter-objective">By the end of this chapter, the learner will be able to apply masking to an attention grid to prevent 'future' tokens from influencing the context of 'past' tokens during training.</div>
+      </div>
+      <div class="chapter-duration">~3m</div>
+    </a>
+    <a href="chapter_06/index.html" class="chapter-card" data-chapter="6" style="--type-color: #45B7D1">
+      <div class="chapter-number">6</div>
+      <div class="chapter-info">
+        <div class="chapter-type-badge">📖 Guided Concept</div>
+        <div class="chapter-title">Updating Meaning with Values</div>
+        <div class="chapter-objective">By the end of this chapter, the learner will be able to compute the final embedding update by calculating a weighted sum of Value vectors using the attention pattern.</div>
+      </div>
+      <div class="chapter-duration">~4m</div>
+    </a>
+    <a href="chapter_07/index.html" class="chapter-card" data-chapter="7" style="--type-color: #FFEAA7">
+      <div class="chapter-number">7</div>
+      <div class="chapter-info">
+        <div class="chapter-type-badge">🎮 Simulation</div>
+        <div class="chapter-title">Multi-Headed Attention in Action</div>
+        <div class="chapter-objective">By the end of this chapter, the learner will be able to simulate multi-headed attention by recognizing how multiple parallel attention heads extract different types of contextual relationships simultaneously.</div>
+      </div>
+      <div class="chapter-duration">~4m</div>
+    </a>
+    <a href="chapter_08/index.html" class="chapter-card" data-chapter="8" style="--type-color: #A8E6CF">
+      <div class="chapter-number">8</div>
+      <div class="chapter-info">
+        <div class="chapter-type-badge">🌟 Reflection</div>
+        <div class="chapter-title">The Big Picture of Transformers</div>
+        <div class="chapter-objective">By the end of this chapter, the learner will be able to synthesize the role of attention blocks within the larger architecture and scale of modern large language models.</div>
+      </div>
+      <div class="chapter-duration">~3m</div>
+    </a>
+  </div>
+
+  <div class="hero-cta">
+    <a href="chapter_01/index.html" class="start-btn">
+      🚀 Start Learning
+    </a>
+  </div>
+</div>
+
+<script>
+  const COURSE_ID = 'eMlx5fFNoYc';
+  const TOTAL_CHAPTERS = 8;
+
+  function getProgress() {
+    const key = `course_${COURSE_ID}_progress`;
+    try {
+      return JSON.parse(localStorage.getItem(key) || '[]');
+    } catch { return []; }
+  }
+
+  function updateProgressUI() {
+    const completed = getProgress();
+    const count = completed.length;
+    const pct = TOTAL_CHAPTERS > 0 ? Math.round((count / TOTAL_CHAPTERS) * 100) : 0;
+
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressLabel').textContent =
+      count === 0 ? 'Not started yet — begin your journey!' :
+      count === TOTAL_CHAPTERS ? '🎉 Course Complete! Amazing work!' :
+      `${count} of ${TOTAL_CHAPTERS} chapters completed (${pct}%)`;
+
+    // Mark completed cards
+    completed.forEach(num => {
+      const card = document.querySelector(`[data-chapter="${num}"]`);
+      if (card) card.classList.add('completed');
+    });
+  }
+
+  updateProgressUI();
+</script>
+
+</body>
+</html>

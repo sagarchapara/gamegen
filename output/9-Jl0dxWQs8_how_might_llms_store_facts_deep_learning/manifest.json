@@ -1,0 +1,120 @@
+{
+  "course_id": "9-Jl0dxWQs8",
+  "title": "How might LLMs store facts | Deep Learning Chapter 7",
+  "channel": "3Blue1Brown",
+  "thumbnail": "https://i.ytimg.com/vi/9-Jl0dxWQs8/maxresdefault.jpg",
+  "video_id": "9-Jl0dxWQs8",
+  "total_chapters": 8,
+  "total_minutes": 41,
+  "chapters": [
+    {
+      "chapter_number": 1,
+      "title": "The Mystery of LLM Memorization",
+      "type": "Hook",
+      "learning_objective": "By the end of this chapter, the learner will be able to identify the Multi-Layer Perceptron (MLP) as the primary location where facts are hypothesized to be stored within a transformer.",
+      "key_concepts": [
+        "Multi-Layer Perceptron (MLP)",
+        "Fact Memorization",
+        "Transformer Architecture"
+      ],
+      "estimated_duration_minutes": 3,
+      "html_path": "chapter_01/index.html"
+    },
+    {
+      "chapter_number": 2,
+      "title": "Transformer Flow & Vector Spaces",
+      "type": "Explore",
+      "learning_objective": "By the end of this chapter, the learner will be able to map text tokens to high-dimensional vectors and demonstrate how vector directions encode semantic meaning.",
+      "key_concepts": [
+        "Tokens",
+        "High-Dimensional Vectors",
+        "Vector Addition/Subtraction",
+        "Semantic Directions"
+      ],
+      "estimated_duration_minutes": 5,
+      "html_path": "chapter_02/index.html"
+    },
+    {
+      "chapter_number": 3,
+      "title": "Defining Facts as Vector Directions",
+      "type": "Guided Concept",
+      "learning_objective": "By the end of this chapter, the learner will be able to interpret dot products to determine if a specific high-dimensional vector aligns with a target feature.",
+      "key_concepts": [
+        "Dot Products",
+        "Feature Alignment",
+        "Token Context"
+      ],
+      "estimated_duration_minutes": 4,
+      "html_path": "chapter_03/index.html"
+    },
+    {
+      "chapter_number": 4,
+      "title": "The Up Projection: Probing for Features",
+      "type": "Build / Explain",
+      "learning_objective": "By the end of this chapter, the learner will be able to construct an up-projection matrix operation to probe an embedding vector for specific combinations of features using bias.",
+      "key_concepts": [
+        "Up Projection Matrix (W_up)",
+        "Matrix Rows as Questions",
+        "Bias Vector",
+        "Feature Combination"
+      ],
+      "estimated_duration_minutes": 6,
+      "html_path": "chapter_04/index.html"
+    },
+    {
+      "chapter_number": 5,
+      "title": "Non-linearity: The ReLU AND Gate",
+      "type": "Practice Puzzle",
+      "learning_objective": "By the end of this chapter, the learner will be able to apply a ReLU activation function to filter intermediate dot-product values, mimicking a logical AND gate.",
+      "key_concepts": [
+        "Linear vs. Non-linear",
+        "ReLU (Rectified Linear Unit)",
+        "AND Gate Behavior",
+        "Neuron Activation"
+      ],
+      "estimated_duration_minutes": 5,
+      "html_path": "chapter_05/index.html"
+    },
+    {
+      "chapter_number": 6,
+      "title": "The Down Projection: Injecting Knowledge",
+      "type": "Simulation",
+      "learning_objective": "By the end of this chapter, the learner will be able to simulate how an active neuron triggers a down-projection matrix to add a specific concept vector back into the residual stream.",
+      "key_concepts": [
+        "Down Projection Matrix (W_down)",
+        "Matrix Columns as Features",
+        "Residual Stream",
+        "Parallel Processing"
+      ],
+      "estimated_duration_minutes": 6,
+      "html_path": "chapter_06/index.html"
+    },
+    {
+      "chapter_number": 7,
+      "title": "Scaling Up: The Parameter Boss Battle",
+      "type": "Boss Battle",
+      "learning_objective": "By the end of this chapter, the learner will be able to calculate the total parameter count of an MLP block and assemble the architecture using GPT-3 dimensions.",
+      "key_concepts": [
+        "Parameter Counting",
+        "Model Scale",
+        "GPT-3 Architecture"
+      ],
+      "estimated_duration_minutes": 5,
+      "html_path": "chapter_07/index.html"
+    },
+    {
+      "chapter_number": 8,
+      "title": "Superposition & High-Dimensional Geometry",
+      "type": "Reflection",
+      "learning_objective": "By the end of this chapter, the learner will be able to explain the superposition hypothesis and how nearly perpendicular directions allow high-dimensional models to store exponentially more concepts.",
+      "key_concepts": [
+        "Superposition",
+        "Johnson-Lindenstrauss Lemma",
+        "Scaling Laws",
+        "Nearly Perpendicular Vectors"
+      ],
+      "estimated_duration_minutes": 7,
+      "html_path": "chapter_08/index.html"
+    }
+  ]
+}

@@ -1,0 +1,610 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matching Keys to Queries - Attention in Transformers</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        :root {
+            --bg-main: #0F0F1A;
+            --bg-card: #1A1A2E;
+            --bg-card-alt: #16213E;
+            --border-color: rgba(108,99,255,0.2);
+            --text-primary: #E8E8FF;
+            --text-muted: #8888AA;
+            --primary: #6C63FF;
+            --secondary: #FF6584;
+            --success: #43E97B;
+            --warning: #FFD93D;
+            --danger: #FF6B6B;
+            --info: #4ECDC4;
+            --font-main: 'Inter', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Navigation */
+        nav {
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-title {
+            font-weight: 600;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .nav-chapter {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            background: var(--bg-card-alt);
+            padding: 0.2rem 0.6rem;
+            border-radius: 4px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .nav-btn {
+            color: var(--text-primary);
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            border: 1px solid var(--border-color);
+            background: transparent;
+            cursor: pointer;
+        }
+
+        .nav-btn:hover:not(:disabled) {
+            background-color: rgba(108,99,255,0.1);
+            border-color: var(--primary);
+        }
+
+        .nav-btn.primary {
+            background-color: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .nav-btn.primary:hover:not(:disabled) {
+            background-color: #5b54d6;
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            border-color: var(--border-color);
+        }
+
+        /* Main Content */
+        main {
+            flex: 1;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem;
+            width: 100%;
+        }
+
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            color: var(--primary);
+        }
+
+        p {
+            margin-bottom: 1.5rem;
+            color: var(--text-muted);
+        }
+
+        .instruction-box {
+            background: rgba(78, 205, 196, 0.1);
+            border-left: 4px solid var(--info);
+            padding: 1rem;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 2rem;
+            color: var(--text-primary);
+        }
+
+        /* Grid Builder */
+        .builder-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: auto repeat(3, 1fr);
+            grid-template-rows: auto repeat(3, 1fr) auto;
+            gap: 10px;
+            margin-bottom: 2rem;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .grid-header {
+            font-weight: 600;
+            text-align: center;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--secondary);
+            font-size: 0.9rem;
+        }
+
+        .grid-header.col-header { color: var(--info); }
+        .grid-header.row-header { color: var(--secondary); justify-content: flex-end; padding-right: 15px;}
+        .grid-header.empty { border: none; }
+
+        .grid-cell {
+            background: var(--bg-card-alt);
+            border: 1px dashed var(--border-color);
+            border-radius: 8px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            position: relative;
+            user-select: none;
+        }
+
+        .grid-cell:hover:not(.revealed) {
+            background: rgba(108,99,255,0.1);
+            border-style: solid;
+            border-color: var(--primary);
+            transform: scale(1.05);
+        }
+
+        .grid-cell.revealed {
+            border-style: solid;
+            cursor: default;
+            color: white;
+            animation: popIn 0.3s ease-out;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .sum-row {
+            grid-column: 2 / span 3;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+        
+        .sum-cell {
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border-color);
+            padding-top: 5px;
+        }
+
+        /* Softmax Section */
+        .softmax-section {
+            width: 100%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            animation: fadeIn 1s ease-in;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .slider-container {
+            width: 80%;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            margin-top: -10px;
+            box-shadow: 0 0 10px var(--primary);
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: var(--border-color);
+            border-radius: 2px;
+        }
+
+        /* Explain Section */
+        .explain-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            display: none;
+            animation: fadeIn 1s ease-in;
+        }
+
+        textarea {
+            width: 100%;
+            height: 120px;
+            background: var(--bg-main);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 1rem;
+            border-radius: 8px;
+            font-family: var(--font-main);
+            font-size: 1rem;
+            resize: vertical;
+            margin-bottom: 1rem;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(108,99,255,0.2);
+        }
+
+        .highlight {
+            background: rgba(108,99,255,0.3);
+            padding: 2px 4px;
+            border-radius: 4px;
+            color: #fff;
+        }
+
+        .feedback-area {
+            margin-top: 1rem;
+            padding: 1rem;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .feedback-area.success {
+            background: rgba(67, 233, 123, 0.1);
+            border: 1px solid var(--success);
+        }
+
+        .model-answer {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: var(--bg-card-alt);
+            border-left: 4px solid var(--primary);
+            border-radius: 0 8px 8px 0;
+            font-size: 0.95rem;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 600px) {
+            .grid-container {
+                grid-template-columns: 60px repeat(3, 1fr);
+            }
+            .grid-header { font-size: 0.7rem; }
+            .grid-cell { height: 60px; font-size: 1rem; }
+            .nav-title { font-size: 0.9rem; }
+            .nav-chapter { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="nav-title">
+            Attention in Transformers
+            <span class="nav-chapter">4 / 8</span>
+        </div>
+        <div class="nav-links">
+            <a href="../chapter_03/index.html" class="nav-btn">Prev</a>
+            <a href="../index.html" class="nav-btn">Home</a>
+            <a href="../chapter_05/index.html" class="nav-btn primary" id="next-btn" style="pointer-events: none; opacity: 0.5;">Next</a>
+        </div>
+    </nav>
+
+    <main>
+        <h1>Matching Keys to Queries</h1>
+        <p>We've created our <strong>Queries</strong> (what a word is looking for) and <strong>Keys</strong> (what a word has to offer). To find out how relevant each word is to another, we calculate the <strong>Dot Product</strong> between every Query-Key pair.</p>
+        
+        <div class="instruction-box" id="instruction-text">
+            <strong>Task 1:</strong> Click the empty grid cells to calculate the dot product between the Query and Key vectors. Larger positive numbers mean a stronger match!
+        </div>
+
+        <section class="builder-section">
+            <div class="grid-container" id="attention-grid">
+                <!-- Row 0: Headers -->
+                <div class="grid-header empty"></div>
+                <div class="grid-header col-header">Query: 'The'</div>
+                <div class="grid-header col-header">Query: 'fluffy'</div>
+                <div class="grid-header col-header">Query: 'creature'</div>
+
+                <!-- Row 1 -->
+                <div class="grid-header row-header">Key: 'The'</div>
+                <div class="grid-cell" data-r="0" data-c="0"></div>
+                <div class="grid-cell" data-r="0" data-c="1"></div>
+                <div class="grid-cell" data-r="0" data-c="2"></div>
+
+                <!-- Row 2 -->
+                <div class="grid-header row-header">Key: 'fluffy'</div>
+                <div class="grid-cell" data-r="1" data-c="0"></div>
+                <div class="grid-cell" data-r="1" data-c="1"></div>
+                <div class="grid-cell" data-r="1" data-c="2"></div>
+
+                <!-- Row 3 -->
+                <div class="grid-header row-header">Key: 'creature'</div>
+                <div class="grid-cell" data-r="2" data-c="0"></div>
+                <div class="grid-cell" data-r="2" data-c="1"></div>
+                <div class="grid-cell" data-r="2" data-c="2"></div>
+
+                <!-- Row 4: Sums (Hidden initially) -->
+                <div class="sum-row" id="sum-row">
+                    <div class="sum-cell" id="sum-0">Sum: ?</div>
+                    <div class="sum-cell" id="sum-1">Sum: ?</div>
+                    <div class="sum-cell" id="sum-2">Sum: ?</div>
+                </div>
+            </div>
+
+            <div class="softmax-section" id="softmax-section">
+                <p><strong>Task 2:</strong> These raw scores range from negative to positive. Drag the slider to apply the <strong>Softmax</strong> function along each column. Watch how the numbers are squeezed into probabilities (0 to 1) that add up to 100%.</p>
+                <div class="slider-container">
+                    <span>Raw Scores</span>
+                    <input type="range" id="softmax-slider" min="0" max="100" value="0">
+                    <span>Softmax Probabilities</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="explain-section" id="explain-section">
+            <h2>Explain it back</h2>
+            <p>You've built an <strong>Attention Pattern</strong>! In your own words, explain how we get from Queries and Keys to this final grid of percentages.</p>
+            <textarea id="explanation-input" placeholder="Type your explanation here... Try to use words like 'dot product' and 'softmax'."></textarea>
+            <button class="nav-btn primary" id="submit-explain">Submit Explanation</button>
+            
+            <div class="feedback-area" id="feedback-area">
+                <h3 style="color: var(--success); margin-bottom: 10px;">✓ Great job!</h3>
+                <div id="user-highlighted"></div>
+                <div class="model-answer">
+                    <strong>Model Answer:</strong> We take the dot product of every Query and Key pair to calculate a raw relevance score. Because these scores can be any number, we apply a softmax function along each column to normalize them into a probability distribution (between 0 and 1, adding up to 1). This creates the attention pattern grid.
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // Data Structure
+        const rawScores = [
+            [ 3.2, -1.5, -2.1], // K:The
+            [-2.0,  5.8,  2.5], // K:fluffy
+            [-1.1,  1.2,  6.4]  // K:creature
+        ];
+
+        // Precompute Softmax
+        const softmaxScores = [[0,0,0],[0,0,0],[0,0,0]];
+        for (let c = 0; c < 3; c++) {
+            let maxVal = Math.max(rawScores[0][c], rawScores[1][c], rawScores[2][c]); // for numerical stability
+            let expSum = 0;
+            for (let r = 0; r < 3; r++) {
+                expSum += Math.exp(rawScores[r][c] - maxVal);
+            }
+            for (let r = 0; r < 3; r++) {
+                softmaxScores[r][c] = Math.exp(rawScores[r][c] - maxVal) / expSum;
+            }
+        }
+
+        // State
+        let revealedCount = 0;
+        const totalCells = 9;
+        let isSoftmaxComplete = false;
+        const courseKey = "completed_eMlx5fFNoYc_ch4";
+
+        // Elements
+        const cells = document.querySelectorAll('.grid-cell');
+        const instructionText = document.getElementById('instruction-text');
+        const softmaxSection = document.getElementById('softmax-section');
+        const slider = document.getElementById('softmax-slider');
+        const sumRow = document.getElementById('sum-row');
+        const explainSection = document.getElementById('explain-section');
+        const nextBtn = document.getElementById('next-btn');
+
+        // Color interpolation functions
+        function getRawColor(val) {
+            // Map roughly -3 to +7 to a color scale
+            const norm = Math.max(0, Math.min(1, (val + 3) / 10));
+            // Dark blue to bright primary
+            return `rgba(${108 * norm}, ${99 * norm}, ${255 * Math.max(0.3, norm)}, 0.8)`;
+        }
+
+        function getSoftmaxColor(val) {
+            // Map 0 to 1
+            return `rgba(108, 99, 255, ${Math.max(0.1, val)})`;
+        }
+
+        // Initialize Grid Interaction
+        cells.forEach(cell => {
+            cell.addEventListener('click', function() {
+                if (this.classList.contains('revealed')) return;
+                
+                const r = parseInt(this.getAttribute('data-r'));
+                const c = parseInt(this.getAttribute('data-c'));
+                const val = rawScores[r][c];
+                
+                this.textContent = val.toFixed(1);
+                this.style.backgroundColor = getRawColor(val);
+                this.style.borderColor = getRawColor(val);
+                this.classList.add('revealed');
+                
+                revealedCount++;
+                
+                if (revealedCount === totalCells) {
+                    unlockSoftmax();
+                }
+            });
+        });
+
+        function unlockSoftmax() {
+            instructionText.style.display = 'none';
+            softmaxSection.style.display = 'flex';
+            sumRow.style.opacity = '1';
+            updateSums(0);
+        }
+
+        // Slider Interaction
+        slider.addEventListener('input', (e) => {
+            const progress = e.target.value / 100;
+            
+            cells.forEach(cell => {
+                const r = parseInt(cell.getAttribute('data-r'));
+                const c = parseInt(cell.getAttribute('data-c'));
+                const raw = rawScores[r][c];
+                const sm = softmaxScores[r][c];
+                
+                const currentVal = raw * (1 - progress) + sm * progress;
+                
+                if (progress > 0.95) {
+                    cell.textContent = Math.round(sm * 100) + '%';
+                    cell.style.backgroundColor = getSoftmaxColor(sm);
+                } else {
+                    cell.textContent = currentVal.toFixed(2);
+                    // Blend colors (simplified, sticking mostly to raw until end)
+                    cell.style.backgroundColor = getRawColor(raw);
+                }
+            });
+
+            updateSums(progress);
+
+            if (progress == 1 && !isSoftmaxComplete) {
+                isSoftmaxComplete = true;
+                explainSection.style.display = 'block';
+                setTimeout(() => explainSection.scrollIntoView({ behavior: 'smooth' }), 100);
+            }
+        });
+
+        function updateSums(progress) {
+            for(let c = 0; c < 3; c++) {
+                let sum = 0;
+                for(let r = 0; r < 3; r++) {
+                     const raw = rawScores[r][c];
+                     const sm = softmaxScores[r][c];
+                     sum += raw * (1 - progress) + sm * progress;
+                }
+                const sumEl = document.getElementById(`sum-${c}`);
+                if (progress > 0.95) {
+                    sumEl.textContent = `Sum: 1.0`;
+                    sumEl.style.color = 'var(--success)';
+                    sumEl.style.fontWeight = 'bold';
+                } else {
+                    sumEl.textContent = `Sum: ${sum.toFixed(1)}`;
+                    sumEl.style.color = 'var(--text-muted)';
+                    sumEl.style.fontWeight = 'normal';
+                }
+            }
+        }
+
+        // Explanation Logic
+        const submitBtn = document.getElementById('submit-explain');
+        const feedbackArea = document.getElementById('feedback-area');
+        const userHighlighted = document.getElementById('user-highlighted');
+        const explanationInput = document.getElementById('explanation-input');
+
+        const keywords = ['dot product', 'multiply', 'score', 'relevance', 'softmax', 'normalize', 'probability', 'probabilities', 'pattern'];
+
+        submitBtn.addEventListener('click', () => {
+            const text = explanationInput.value.trim();
+            if (text.length < 20) {
+                alert("Please write a slightly longer explanation.");
+                return;
+            }
+
+            let highlightedText = text;
+            let matchCount = 0;
+
+            keywords.forEach(kw => {
+                const regex = new RegExp(`(${kw})`, 'gi');
+                if (regex.test(highlightedText)) {
+                    matchCount++;
+                    highlightedText = highlightedText.replace(regex, '<span class="highlight">$1</span>');
+                }
+            });
+
+            explanationInput.style.display = 'none';
+            submitBtn.style.display = 'none';
+            
+            userHighlighted.innerHTML = `<strong>Your Explanation:</strong><br> <em>"${highlightedText}"</em>`;
+            feedbackArea.style.display = 'block';
+            feedbackArea.classList.add('success');
+
+            // Mark Complete
+            localStorage.setItem(courseKey, "true");
+            nextBtn.style.pointerEvents = 'auto';
+            nextBtn.style.opacity = '1';
+            nextBtn.classList.add('pulse');
+        });
+
+        // Check if already completed
+        if (localStorage.getItem(courseKey) === "true") {
+            // Optional: Auto-reveal for returning users, but let's keep it interactive.
+            // Just unlock the next button immediately.
+            nextBtn.style.pointerEvents = 'auto';
+            nextBtn.style.opacity = '1';
+        }
+
+    </script>
+</body>
+</html>

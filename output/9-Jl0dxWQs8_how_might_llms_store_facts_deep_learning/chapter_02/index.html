@@ -1,0 +1,515 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transformer Flow & Vector Spaces</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <style>
+        :root {
+            --bg: #0F0F1A;
+            --card-bg: #1A1A2E;
+            --card-bg-alt: #16213E;
+            --border: rgba(108,99,255,0.2);
+            --text-primary: #E8E8FF;
+            --text-muted: #8888AA;
+            --primary: #6C63FF;
+            --secondary: #FF6584;
+            --success: #43E97B;
+            --warning: #FFD93D;
+            --danger: #FF6B6B;
+            --info: #4ECDC4;
+            --font: 'Inter', sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: var(--font);
+            background-color: var(--bg);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        .katex { color: var(--text-primary); }
+        .katex-display { overflow-x: auto; padding: 8px 0; }
+
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 2rem;
+            background-color: var(--card-bg);
+            border-bottom: 1px solid var(--border);
+            font-size: 0.9rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        nav a {
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        nav a:hover { color: var(--primary); }
+        .nav-links { display: flex; gap: 1rem; }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+
+        header p {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+        }
+
+        section {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 3rem;
+            border-left: 4px solid var(--primary);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+        }
+
+        section h2 {
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .section-explore { border-left-color: var(--info); }
+        .section-explore h2 { color: var(--info); }
+        .section-teach { border-left-color: var(--primary); }
+        .section-teach h2 { color: var(--primary); }
+        .section-play { border-left-color: var(--secondary); }
+        .section-play h2 { color: var(--secondary); }
+        .section-drill { border-left-color: var(--warning); }
+        .section-drill h2 { color: var(--warning); }
+        .section-reflect { border-left-color: var(--success); }
+        .section-reflect h2 { color: var(--success); }
+
+        /* Explore Cards */
+        .explore-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .explore-card {
+            background-color: var(--card-bg-alt);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            cursor: pointer;
+            transition: transform 0.2s, border-color 0.2s;
+            text-align: center;
+            min-height: 150px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+        }
+
+        .explore-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--info);
+        }
+
+        .explore-card .content { display: none; margin-top: 1rem; font-size: 0.95rem; color: var(--text-muted); }
+        .explore-card.revealed .content { display: block; animation: fadeIn 0.3s; }
+        .explore-card.revealed h3 { color: var(--info); }
+
+        /* Sandbox */
+        .sandbox {
+            background-color: var(--bg);
+            padding: 2rem;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+
+        .equation-area {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            font-size: 1.5rem;
+        }
+
+        .slot {
+            width: 120px;
+            height: 50px;
+            background-color: var(--card-bg-alt);
+            border: 2px dashed var(--text-muted);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            color: var(--text-primary);
+            transition: border-color 0.2s;
+        }
+
+        .slot.filled { border-style: solid; border-color: var(--secondary); background-color: rgba(255, 101, 132, 0.1); cursor: pointer; }
+
+        .word-bank {
+            display: flex;
+            gap: 0.8rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .word-btn {
+            background-color: var(--card-bg-alt);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            cursor: pointer;
+            font-family: var(--font);
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+
+        .word-btn:hover { background-color: var(--primary); border-color: var(--primary); }
+        .word-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .sandbox-result {
+            margin-top: 2rem;
+            font-size: 1.5rem;
+            font-weight: bold;
+            min-height: 40px;
+            color: var(--success);
+        }
+
+        /* Drill */
+        .drill-container { margin-top: 1rem; }
+        .drill-question { margin-bottom: 1.5rem; display: none; }
+        .drill-question.active { display: block; animation: fadeIn 0.3s; }
+        .drill-options { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1rem; }
+        .drill-option {
+            background: var(--card-bg-alt); border: 1px solid var(--border);
+            padding: 1rem; border-radius: 8px; cursor: pointer; color: var(--text-primary);
+            text-align: left; transition: background 0.2s;
+        }
+        .drill-option:hover { background: rgba(108,99,255,0.1); }
+        .drill-option.correct { background: rgba(67, 233, 123, 0.2); border-color: var(--success); }
+        .drill-option.wrong { background: rgba(255, 107, 107, 0.2); border-color: var(--danger); }
+        
+        .progress-bar { height: 6px; background: var(--card-bg-alt); border-radius: 3px; margin-bottom: 1rem; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--warning); width: 0%; transition: width 0.3s; }
+
+        /* Reflect */
+        textarea {
+            width: 100%;
+            height: 100px;
+            background: var(--card-bg-alt);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+            color: var(--text-primary);
+            font-family: var(--font);
+            margin-bottom: 1rem;
+            resize: vertical;
+        }
+        
+        .btn {
+            background-color: var(--success);
+            color: #000;
+            border: none;
+            padding: 0.8rem 2rem;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: transform 0.2s;
+        }
+        .btn:hover { transform: translateY(-2px); }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .equation-area { gap: 0.5rem; font-size: 1.2rem; }
+            .slot { width: 90px; height: 40px; font-size: 0.9rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div>How might LLMs store facts | Ch 2/8</div>
+        <div class="nav-links">
+            <a href="../chapter_01/index.html">← Prev</a>
+            <a href="../index.html">Home</a>
+            <a href="../chapter_03/index.html">Next →</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <header>
+            <h1>Transformer Flow & Vector Spaces</h1>
+            <p>Discover how models turn words into math, and math into meaning.</p>
+        </header>
+
+        <section class="section-explore" id="explore">
+            <h2>🔍 The Transformer Flow</h2>
+            <p style="margin-bottom: 1.5rem; color: var(--text-muted);">Click the cards to reveal the sequence of operations that transform simple text into high-dimensional predictions.</p>
+            
+            <div class="explore-grid">
+                <div class="explore-card" onclick="revealCard(this)">
+                    <h3>1. Tokens</h3>
+                    <div class="content">The input text is broken into small chunks (words or sub-words).</div>
+                </div>
+                <div class="explore-card" onclick="revealCard(this)">
+                    <h3>2. Vectors</h3>
+                    <div class="content">Each token is mapped to a high-dimensional vector (a long list of numbers).</div>
+                </div>
+                <div class="explore-card" onclick="revealCard(this)">
+                    <h3>3. Attention</h3>
+                    <div class="content">Vectors pass information between one another, building contextual meaning.</div>
+                </div>
+                <div class="explore-card" onclick="revealCard(this)">
+                    <h3>4. MLPs</h3>
+                    <div class="content">Multilayer Perceptrons act as storage, infusing vectors with facts and baked-in knowledge.</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section-teach">
+            <h2>📖 Directions of Meaning</h2>
+            <div id="markdown-content">
+All these vectors live in a very, very **high-dimensional space**. When you think about this space, different directions can encode different kinds of meaning.
+
+For example, what happens if we take the mathematical embedding of **Woman**, subtract the embedding of **Man**, and add it to another masculine noun like **Uncle**?
+
+Mathematically:
+$$ \vec{Woman} - \vec{Man} + \vec{Uncle} \approx ? $$
+
+Because the vector distance between "Woman" and "Man" encodes the concept of *gender*, applying that same directional shift to "Uncle" lands us perfectly on the corresponding feminine noun.
+            </div>
+        </section>
+
+        <section class="section-play">
+            <h2>🎮 Vector Sandbox</h2>
+            <p style="margin-bottom: 1.5rem; color: var(--text-muted);">Select words from the bank to complete the vector math equations. Try to discover the hidden combinations!</p>
+            
+            <div class="sandbox">
+                <div class="equation-area">
+                    <div class="slot" id="slot0" onclick="clearSlot(0)"></div>
+                    <span>−</span>
+                    <div class="slot" id="slot1" onclick="clearSlot(1)"></div>
+                    <span>+</span>
+                    <div class="slot" id="slot2" onclick="clearSlot(2)"></div>
+                    <span>=</span>
+                    <div class="slot" id="slot-result" style="border-style: solid; border-color: transparent;">?</div>
+                </div>
+                
+                <div class="word-bank" id="wordBank">
+                    <button class="word-btn" onclick="selectWord('Woman')">Woman</button>
+                    <button class="word-btn" onclick="selectWord('Man')">Man</button>
+                    <button class="word-btn" onclick="selectWord('Uncle')">Uncle</button>
+                    <button class="word-btn" onclick="selectWord('King')">King</button>
+                    <button class="word-btn" onclick="selectWord('Paris')">Paris</button>
+                    <button class="word-btn" onclick="selectWord('France')">France</button>
+                    <button class="word-btn" onclick="selectWord('Italy')">Italy</button>
+                </div>
+
+                <div class="sandbox-result" id="sandboxResult"></div>
+            </div>
+        </section>
+
+        <section class="section-drill">
+            <h2>⚡ Quick Check</h2>
+            <p style="margin-bottom: 1rem; color: var(--text-muted);">Test your understanding of vector spaces.</p>
+            <div class="progress-bar"><div class="progress-fill" id="drillProgress"></div></div>
+            <div class="drill-container" id="drillContainer">
+                <!-- Drill questions injected via JS -->
+            </div>
+        </section>
+
+        <section class="section-reflect">
+            <h2>🧠 Reflection</h2>
+            <p style="margin-bottom: 1rem;">If vector directions can encode gender or capital cities, what other kinds of information might MLPs store as "directions" in this space?</p>
+            <textarea placeholder="Your thoughts here..."></textarea>
+            <div style="text-align: right;">
+                <button class="btn" onclick="markComplete()">Mark Complete</button>
+            </div>
+        </section>
+    </div>
+
+    <!-- Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@9/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <script>
+        // Init Markdown & KaTeX
+        document.getElementById('markdown-content').innerHTML = marked.parse(document.getElementById('markdown-content').innerHTML);
+        renderMathInElement(document.body, {
+            delimiters: [
+                {left: "$$", right: "$$", display: true},
+                {left: "$", right: "$", display: false}
+            ],
+            throwOnError: false
+        });
+
+        // Explore Section
+        function revealCard(card) {
+            card.classList.add('revealed');
+        }
+
+        // Vector Sandbox Logic
+        let slots = [null, null, null];
+        const validCombos = {
+            "Woman|Man|Uncle": "Aunt",
+            "King|Man|Woman": "Queen",
+            "Paris|France|Italy": "Rome"
+        };
+
+        function selectWord(word) {
+            const emptyIndex = slots.findIndex(s => s === null);
+            if (emptyIndex !== -1) {
+                slots[emptyIndex] = word;
+                updateSlots();
+                checkEquation();
+            }
+        }
+
+        function clearSlot(index) {
+            if (slots[index]) {
+                slots[index] = null;
+                updateSlots();
+                document.getElementById('sandboxResult').textContent = "";
+                document.getElementById('slot-result').textContent = "?";
+                document.getElementById('slot-result').style.borderColor = "transparent";
+                document.getElementById('slot-result').style.backgroundColor = "transparent";
+            }
+        }
+
+        function updateSlots() {
+            for (let i = 0; i < 3; i++) {
+                const el = document.getElementById('slot' + i);
+                if (slots[i]) {
+                    el.textContent = slots[i];
+                    el.classList.add('filled');
+                } else {
+                    el.textContent = "";
+                    el.classList.remove('filled');
+                }
+            }
+        }
+
+        function checkEquation() {
+            if (slots.every(s => s !== null)) {
+                const key = slots.join('|');
+                const resultBox = document.getElementById('slot-result');
+                const msgBox = document.getElementById('sandboxResult');
+                
+                if (validCombos[key]) {
+                    resultBox.textContent = validCombos[key];
+                    resultBox.style.borderColor = "var(--success)";
+                    resultBox.style.color = "var(--success)";
+                    msgBox.textContent = "✨ Semantic match found!";
+                    msgBox.style.color = "var(--success)";
+                } else {
+                    resultBox.textContent = "???";
+                    resultBox.style.borderColor = "var(--danger)";
+                    resultBox.style.color = "var(--danger)";
+                    msgBox.textContent = "No coherent meaning found for this combination.";
+                    msgBox.style.color = "var(--danger)";
+                }
+            }
+        }
+
+        // Drill Logic
+        const questions = [
+            {
+                q: "What is a 'token' in the context of transformers?",
+                options: ["A full paragraph of text", "A small chunk of text, like a word or sub-word", "The final prediction of the model"],
+                answer: 1
+            },
+            {
+                q: "What do multilayer perceptrons (MLPs) primarily provide for the vectors?",
+                options: ["They break text into sub-words", "They provide extra capacity to store facts and baked-in knowledge", "They handle the positional encoding"],
+                answer: 1
+            },
+            {
+                q: "In high-dimensional space, subtracting 'Man' from 'King' and adding 'Woman' results in a vector closest to:",
+                options: ["Prince", "Castle", "Queen"],
+                answer: 2
+            }
+        ];
+
+        let currentQ = 0;
+        const drillContainer = document.getElementById('drillContainer');
+        const progressFill = document.getElementById('drillProgress');
+
+        function renderDrill() {
+            if (currentQ >= questions.length) {
+                drillContainer.innerHTML = "<h3 style='color: var(--success);'>🎉 Drill Complete!</h3>";
+                progressFill.style.width = "100%";
+                return;
+            }
+
+            progressFill.style.width = `${(currentQ / questions.length) * 100}%`;
+            const q = questions[currentQ];
+            
+            let html = `<div class="drill-question active">
+                <h3>${q.q}</h3>
+                <div class="drill-options">`;
+            
+            q.options.forEach((opt, idx) => {
+                html += `<div class="drill-option" onclick="checkAnswer(this, ${idx}, ${q.answer})">${opt}</div>`;
+            });
+            
+            html += `</div></div>`;
+            drillContainer.innerHTML = html;
+        }
+
+        function checkAnswer(el, selected, correct) {
+            const options = el.parentElement.children;
+            for(let opt of options) { opt.style.pointerEvents = 'none'; }
+            
+            if (selected === correct) {
+                el.classList.add('correct');
+                setTimeout(() => { currentQ++; renderDrill(); }, 1000);
+            } else {
+                el.classList.add('wrong');
+                options[correct].classList.add('correct');
+                setTimeout(() => { currentQ++; renderDrill(); }, 1500);
+            }
+        }
+
+        renderDrill();
+
+        // Completion Logic
+        function markComplete() {
+            localStorage.setItem("completed_9-Jl0dxWQs8_ch2", "true");
+            alert("Chapter complete! Progress saved.");
+            window.location.href = "../chapter_03/index.html";
+        }
+    </script>
+</body>
+</html>

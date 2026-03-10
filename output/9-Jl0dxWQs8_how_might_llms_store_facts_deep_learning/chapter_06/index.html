@@ -1,0 +1,620 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Down Projection: Injecting Knowledge</title>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- KaTeX -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    
+    <!-- Marked.js -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@9/marked.min.js"></script>
+
+    <style>
+        :root {
+            --bg: #0F0F1A;
+            --card-bg: #1A1A2E;
+            --card-bg-alt: #16213E;
+            --border: rgba(108,99,255,0.2);
+            --text-primary: #E8E8FF;
+            --text-muted: #8888AA;
+            --primary: #6C63FF;
+            --secondary: #FF6584;
+            --success: #43E97B;
+            --warning: #FFD93D;
+            --danger: #FF6B6B;
+            --info: #4ECDC4;
+            --font: 'Inter', sans-serif;
+        }
+
+        /* KaTeX dark-theme overrides */
+        .katex { color: #E8E8FF; }
+        .katex-display { overflow-x: auto; padding: 8px 0; }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font);
+            background-color: var(--bg);
+            color: var(--text-primary);
+            line-height: 1.6;
+            padding-bottom: 4rem;
+        }
+
+        /* Navigation */
+        nav {
+            background: var(--card-bg-alt);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .nav-links { display: flex; gap: 1.5rem; }
+        .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: color 0.2s;
+        }
+        .nav-links a:hover { color: var(--primary); }
+        .course-title { font-weight: 600; color: var(--text-primary); }
+
+        /* Container & Sections */
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 3rem;
+        }
+
+        section {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 2rem;
+            border: 1px solid var(--border);
+            position: relative;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+        }
+
+        .sec-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            display: inline-block;
+        }
+
+        /* Accent Colors for Sections */
+        .sec-hook { border-left: 4px solid var(--primary); }
+        .sec-hook .sec-label { color: var(--primary); }
+        
+        .sec-teach { border-left: 4px solid var(--info); }
+        .sec-teach .sec-label { color: var(--info); }
+        
+        .sec-play { border-left: 4px solid var(--success); }
+        .sec-play .sec-label { color: var(--success); }
+        
+        .sec-drill { border-left: 4px solid var(--warning); }
+        .sec-drill .sec-label { color: var(--warning); }
+        
+        .sec-reflect { border-left: 4px solid var(--secondary); }
+        .sec-reflect .sec-label { color: var(--secondary); }
+
+        h1, h2, h3 { margin-bottom: 1rem; font-weight: 700; }
+        p { margin-bottom: 1rem; color: var(--text-muted); }
+        
+        .md-content p { color: var(--text-primary); }
+        .md-content strong { color: var(--primary); }
+        .md-content blockquote {
+            border-left: 3px solid var(--primary);
+            padding-left: 1rem;
+            margin-left: 0;
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        /* SIMULATION CSS */
+        .sim-container {
+            background: var(--card-bg-alt);
+            border-radius: 8px;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2rem;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .matrix-hopper {
+            width: 80%;
+            height: 60px;
+            background: linear-gradient(90deg, #2a2a4a, #1a1a2e);
+            border: 2px solid var(--info);
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+        
+        .hopper-label {
+            font-weight: 700;
+            color: var(--info);
+            letter-spacing: 1px;
+        }
+
+        .column-vector {
+            position: absolute;
+            bottom: -30px;
+            width: 40px;
+            height: 60px;
+            background: var(--success);
+            border-radius: 4px;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            color: #000;
+            font-weight: 800;
+            z-index: 10;
+        }
+
+        .conveyor-belt {
+            width: 100%;
+            height: 4px;
+            background: var(--text-muted);
+            position: relative;
+            margin-top: 40px;
+            margin-bottom: 20px;
+        }
+
+        .processing-zone {
+            position: absolute;
+            left: 50%;
+            top: -40px;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 80px;
+            border: 2px dashed var(--text-muted);
+            border-radius: 8px;
+        }
+
+        .token {
+            position: absolute;
+            top: -24px;
+            left: -100px; /* Start offscreen */
+            background: var(--card-bg);
+            border: 2px solid var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-weight: 600;
+            transition: all 0.5s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+
+        .dashboard {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            background: var(--bg);
+            padding: 1.5rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .dash-panel {
+            flex: 1;
+            text-align: center;
+        }
+
+        .dash-val {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-top: 0.5rem;
+        }
+
+        .neuron-val { color: var(--danger); }
+        .neuron-val.active { color: var(--success); }
+
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: var(--font);
+        }
+        button:hover { background: #5a52d6; transform: translateY(-2px); }
+        button:disabled { background: var(--text-muted); cursor: not-allowed; transform: none; }
+        
+        .btn-pass { background: var(--text-muted); }
+        .btn-pass:hover { background: #666; }
+        
+        .btn-inject { background: var(--success); color: #000; }
+        .btn-inject:hover { background: #35c464; }
+
+        /* Animations */
+        @keyframes dropVector {
+            0% { transform: translateY(0); opacity: 1; }
+            80% { transform: translateY(60px); opacity: 1; }
+            100% { transform: translateY(80px); opacity: 0; }
+        }
+        
+        .anim-drop {
+            display: flex;
+            animation: dropVector 0.8s forwards ease-in;
+        }
+
+        .token.merged {
+            background: var(--success);
+            color: #000;
+            border-color: var(--success);
+            transform: translateX(-50%) scale(1.1);
+            box-shadow: 0 0 20px rgba(67, 233, 123, 0.5);
+        }
+
+        /* Drill Section */
+        .drill-card {
+            background: var(--card-bg-alt);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+        .drill-card:hover { border-color: var(--primary); }
+        .drill-options { display: flex; gap: 1rem; margin-top: 1rem; }
+        .drill-btn { flex: 1; background: var(--card-bg); border: 1px solid var(--border); color: var(--text-primary); }
+        .drill-btn.correct { background: var(--success); color: #000; }
+        .drill-btn.wrong { background: var(--danger); color: #fff; }
+
+        textarea {
+            width: 100%;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 1rem;
+            border-radius: 8px;
+            font-family: var(--font);
+            margin-bottom: 1rem;
+            resize: vertical;
+            min-height: 100px;
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="course-title">Deep Learning: Chap 7</div>
+        <div class="nav-links">
+            <a href="../chapter_05/index.html">← Prev</a>
+            <span>6 / 8</span>
+            <a href="../chapter_07/index.html">Next →</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        
+        <!-- HOOK -->
+        <section class="sec-hook">
+            <div class="sec-label">Hook</div>
+            <h2>From Activation to Information</h2>
+            <p>In the last chapter, we saw how the ReLU function acts like an AND gate, firing only when specific conditions are met. But a firing neuron is just a number (like <code>2.5</code>). How does a single number turn into complex contextual information injected back into a word?</p>
+            <p style="color: var(--primary); font-weight: 600; font-size: 1.1rem; margin-top: 1rem;">Welcome to the Down Projection matrix: The model's library of facts.</p>
+        </section>
+
+        <!-- TEACH -->
+        <section class="sec-teach">
+            <div class="sec-label">Theory</div>
+            <div id="teach-content" class="md-content"></div>
+        </section>
+
+        <!-- PLAY (SIMULATION) -->
+        <section class="sec-play">
+            <div class="sec-label">Simulation</div>
+            <h2>You are Neuron #42</h2>
+            <p>You've been trained to recognize the concept of <strong>Michael Jordan</strong>. Tokens are passing by on the residual stream conveyor belt. When you see a relevant token, your activation spikes to 1, and you must pull the lever to drop your associated column vector (the <strong>Basketball</strong> direction) from the $W_{down}$ matrix into the token.</p>
+            
+            <div class="sim-container">
+                <!-- Hopper (Matrix W_down) -->
+                <div class="matrix-hopper">
+                    <span class="hopper-label">W_down Matrix (Column Hoppers)</span>
+                    <div class="column-vector" id="vector-drop">
+                        <span>B</span>
+                        <span>A</span>
+                        <span>L</span>
+                        <span>L</span>
+                    </div>
+                </div>
+
+                <!-- Conveyor -->
+                <div class="conveyor-belt">
+                    <div class="processing-zone"></div>
+                    <div class="token" id="sim-token">Token</div>
+                </div>
+
+                <!-- Dashboard -->
+                <div class="dashboard">
+                    <div class="dash-panel">
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">Current Token</div>
+                        <div class="dash-val" id="dash-token">--</div>
+                    </div>
+                    <div class="dash-panel">
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">Your Activation</div>
+                        <div class="dash-val neuron-val" id="dash-neuron">0.0</div>
+                    </div>
+                    <div class="dash-panel" style="display: flex; flex-direction: column; justify-content: center; gap: 0.5rem;">
+                        <button class="btn-pass" id="btn-pass" onclick="handlePass()" disabled>Pass (Do Nothing)</button>
+                        <button class="btn-inject" id="btn-inject" onclick="handleInject()" disabled>Pull Lever (Inject Col)</button>
+                    </div>
+                </div>
+                
+                <div style="width: 100%; display: flex; justify-content: center; margin-top: 1rem;">
+                    <button id="btn-next" onclick="nextStep()">Bring Next Token</button>
+                </div>
+                <div id="sim-feedback" style="height: 20px; font-weight: 600; text-align: center; color: var(--warning);"></div>
+            </div>
+        </section>
+
+        <!-- DRILL -->
+        <section class="sec-drill">
+            <div class="sec-label">Knowledge Check</div>
+            <h2>Quick Recall</h2>
+            
+            <div class="drill-card">
+                <p>1. In the $W_{down}$ matrix, it's easier to think of the parameters arranged as:</p>
+                <div class="drill-options">
+                    <button class="drill-btn" onclick="checkDrill(this, false)">Rows</button>
+                    <button class="drill-btn" onclick="checkDrill(this, true)">Columns</button>
+                </div>
+            </div>
+            
+            <div class="drill-card">
+                <p>2. If a neuron's activation value is exactly 0, what happens to its corresponding column in $W_{down}$?</p>
+                <div class="drill-options">
+                    <button class="drill-btn" onclick="checkDrill(this, false)">It is subtracted</button>
+                    <button class="drill-btn" onclick="checkDrill(this, true)">It has no effect</button>
+                    <button class="drill-btn" onclick="checkDrill(this, false)">It is added as a negative</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- REFLECT -->
+        <section class="sec-reflect">
+            <div class="sec-label">Reflect</div>
+            <h2>Connecting the Dots</h2>
+            <p>Why is it important that this entire process (Neuron evaluating -> triggering matrix column -> adding to token) happens simultaneously across thousands of neurons for every token?</p>
+            <textarea placeholder="Write your thoughts here..."></textarea>
+            <button onclick="markComplete()" id="complete-btn">Mark Chapter Complete</button>
+        </section>
+
+    </div>
+
+    <script>
+        // Setup Teach Content (Markdown)
+        const teachMarkdown = `
+The output of the MLP block relies on a second large matrix, which we call $W_{down}$. 
+
+Unlike the first step where we looked at rows, for $W_{down}$ it is incredibly helpful to think of it **column by column**.
+
+Why? Because the number of rows in this matrix matches the number of neurons (e.g., 50,000), and the number of columns matches the dimension of the embedding space.
+
+**This means each column is a vector in the same space as our words.** You can think of each column as a specific "direction" or "feature"—like the *basketball direction*.
+
+When the model calculates the final output, it essentially does this:
+1. Takes the activation value of Neuron 1.
+2. Multiplies it by Column 1.
+3. Takes the activation value of Neuron 2.
+4. Multiplies it by Column 2... and so on.
+5. Adds all these rescaled columns together (plus a bias).
+
+$$ Final = Residual + \\sum (Neuron_i \\times Column_i) + B_{down} $$
+
+If a neuron didn't fire (value is $0$), its specific column direction is multiplied by zero, having **no effect**. If it fires strongly, it injects a large dose of that specific feature column back into the residual stream!
+        `;
+        document.getElementById('teach-content').innerHTML = marked.parse(teachMarkdown);
+
+        // Initialize KaTeX
+        renderMathInElement(document.body, {
+            delimiters: [
+                {left: "$$", right: "$$", display: true},
+                {left: "$", right: "$", display: false}
+            ],
+            throwOnError: false
+        });
+
+        // SIMULATION LOGIC
+        const tokens = [
+            { text: "apple", activation: 0.0 },
+            { text: "car", activation: 0.0 },
+            { text: "Michael Jordan", activation: 1.0 },
+            { text: "table", activation: 0.0 }
+        ];
+        let currentTokenIdx = -1;
+        let simState = 'idle'; // idle, arrived, animating
+
+        const elToken = document.getElementById('sim-token');
+        const elDashToken = document.getElementById('dash-token');
+        const elDashNeuron = document.getElementById('dash-neuron');
+        const btnPass = document.getElementById('btn-pass');
+        const btnInject = document.getElementById('btn-inject');
+        const btnNext = document.getElementById('btn-next');
+        const elFeedback = document.getElementById('sim-feedback');
+        const elVectorDrop = document.getElementById('vector-drop');
+
+        function resetSimUI() {
+            elToken.style.left = '-100px';
+            elToken.className = 'token';
+            elDashToken.innerText = '--';
+            elDashNeuron.innerText = '0.0';
+            elDashNeuron.className = 'dash-val neuron-val';
+            btnPass.disabled = true;
+            btnInject.disabled = true;
+            elVectorDrop.classList.remove('anim-drop');
+            elFeedback.innerText = '';
+        }
+
+        function nextStep() {
+            if (simState === 'animating') return;
+            resetSimUI();
+            
+            currentTokenIdx++;
+            if (currentTokenIdx >= tokens.length) {
+                elFeedback.innerText = "Simulation complete! All tokens processed.";
+                btnNext.disabled = true;
+                return;
+            }
+
+            const t = tokens[currentTokenIdx];
+            elToken.innerText = t.text;
+            
+            // Animate token to center
+            setTimeout(() => {
+                elToken.style.left = '50%';
+                elToken.style.transform = 'translateX(-50%)';
+                
+                setTimeout(() => {
+                    // Token arrived in processing zone
+                    elDashToken.innerText = `"${t.text}"`;
+                    elDashNeuron.innerText = t.activation.toFixed(1);
+                    if (t.activation > 0) elDashNeuron.classList.add('active');
+
+                    if (t.activation === 0) {
+                        btnPass.disabled = false;
+                        elFeedback.innerText = "Activation is 0. No feature to inject.";
+                    } else {
+                        btnInject.disabled = false;
+                        btnPass.disabled = false;
+                        elFeedback.innerText = "Activation is HIGH! Pull the lever!";
+                    }
+                    simState = 'arrived';
+                    btnNext.disabled = true;
+                }, 500); // Time to slide to center
+            }, 50);
+        }
+
+        function handlePass() {
+            const t = tokens[currentTokenIdx];
+            if (t.activation > 0) {
+                elFeedback.style.color = 'var(--danger)';
+                elFeedback.innerText = "Mistake! You missed the chance to inject knowledge!";
+            } else {
+                elFeedback.style.color = 'var(--text-muted)';
+                elFeedback.innerText = "Correct. Passed token.";
+            }
+            btnPass.disabled = true;
+            btnInject.disabled = true;
+            moveTokenOut();
+        }
+
+        function handleInject() {
+            const t = tokens[currentTokenIdx];
+            btnPass.disabled = true;
+            btnInject.disabled = true;
+            simState = 'animating';
+
+            if (t.activation === 0) {
+                elFeedback.style.color = 'var(--danger)';
+                elFeedback.innerText = "Error! You injected basketball context into a random word!";
+            } else {
+                elFeedback.style.color = 'var(--success)';
+                elFeedback.innerText = "Success! W_down column added to residual stream.";
+            }
+
+            // Drop Animation
+            elVectorDrop.classList.add('anim-drop');
+            
+            setTimeout(() => {
+                // Merge effect
+                elToken.innerText = `${t.text} + [Basketball]`;
+                elToken.classList.add('merged');
+                
+                setTimeout(() => {
+                    moveTokenOut();
+                }, 1000);
+            }, 800); // sync with drop anim end
+        }
+
+        function moveTokenOut() {
+            simState = 'animating';
+            elToken.style.left = '150%'; // move off right
+            setTimeout(() => {
+                simState = 'idle';
+                btnNext.disabled = false;
+                if(currentTokenIdx < tokens.length -1) {
+                    btnNext.innerText = "Bring Next Token";
+                } else {
+                    btnNext.innerText = "Finish";
+                }
+            }, 500);
+        }
+
+        // Drill Logic
+        function checkDrill(btn, isCorrect) {
+            const siblings = btn.parentElement.children;
+            for(let b of siblings) {
+                b.disabled = true;
+                b.classList.remove('correct', 'wrong');
+            }
+            if (isCorrect) {
+                btn.classList.add('correct');
+            } else {
+                btn.classList.add('wrong');
+                // find correct and highlight it
+                for(let b of siblings) {
+                    if (b.getAttribute('onclick').includes('true')) {
+                        b.style.borderColor = 'var(--success)';
+                        b.style.color = 'var(--success)';
+                    }
+                }
+            }
+        }
+
+        // Local Storage Completion
+        function markComplete() {
+            localStorage.setItem("completed_9-Jl0dxWQs8_ch6", "true");
+            const btn = document.getElementById('complete-btn');
+            btn.innerText = "✓ Chapter Completed";
+            btn.style.background = "var(--success)";
+            btn.style.color = "#000";
+        }
+
+        // Check if already completed on load
+        window.onload = () => {
+            if (localStorage.getItem("completed_9-Jl0dxWQs8_ch6") === "true") {
+                const btn = document.getElementById('complete-btn');
+                btn.innerText = "✓ Chapter Completed";
+                btn.style.background = "var(--success)";
+                btn.style.color = "#000";
+            }
+        }
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,181 @@
+You are a world-class educational game designer and senior front-end developer.
+
+Create a COMPLETE, self-contained, single-file interactive HTML page for the following learning chapter.
+The page must be visually stunning, deeply interactive, and take the learner through a full
+micro-learning journey from curiosity to mastery — all within this single chapter.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+COURSE CONTEXT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Course Title  : {course_title}
+Chapter       : {chapter_number} of {total_chapters}
+Chapter Title : {chapter_title}
+Chapter Type  : {chapter_type}  ← this is the DOMINANT mechanic (see design guide below)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+LEARNING CONTENT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Learning Objective : {learning_objective}
+Key Concepts       : {key_concepts}
+Est. Duration      : {duration} minutes
+Interaction Hints  : {interaction_hints}
+
+Chapter Summary:
+{summary}
+
+Full Transcript Segment:
+{transcript_segment}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+NAVIGATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Previous Chapter : {prev_chapter}  →  link: {prev_link}
+Next Chapter     : {next_chapter}  →  link: {next_link}
+Home             : {home_link}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+MICRO-LEARNING ARC  (guideline for structuring this page)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Use this as INSPIRATION, not a rigid template. Adapt freely to what best serves
+the content — skip sections that don't fit, combine sections, reorder them.
+The goal is a page that feels fun, natural, and complete — not a checklist.
+
+  1. HOOK        — Something that grabs attention in the first 3 seconds.
+                   Bold stat, surprising fact, provocative question, or a visual "wow".
+
+  2. EXPLORE     — Let the learner poke around before being taught.
+                   Reveal cards, interactive diagram, "what do you think?" moment.
+
+  3. TEACH       — Clear explanation with visuals. Progressive reveal (step by step).
+                   Diagrams, annotated examples, analogies, mnemonics.
+
+  4. PLAY        — The dominant interactive mechanic (see chapter type guide below).
+                   This is the heart of the page. Make it genuinely fun.
+
+  5. APPLY       — A real-world scenario or decision: "You are a ___. What do you do?"
+                   Short branching story or worked example the learner steps through.
+
+  6. DRILL       — Quick repetition: 4–6 rapid-fire items to build fluency.
+                   Streak counter, XP bar. Fast and satisfying.
+
+  7. REFLECT     — Close with a calm moment: what did I learn, why does it matter?
+                   One journal prompt (textarea). Mark complete. Tease next chapter.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FUN GAME & INTERACTION PALETTE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Pick freely from these — mix and match within a single page:
+
+  MEMORY / RECALL
+  • Flashcard flip     — front shows question, click to flip and reveal answer
+  • Memory match       — grid of face-down cards, find matching pairs
+  • Spaced recall      — show a concept, hide it, ask learner to recall it
+
+  MATCHING / SORTING
+  • Drag-and-drop sort — drag items into correct order or category buckets
+  • Connect the dots   — draw lines between matching term ↔ definition columns
+  • Bucket sort        — drag items into labelled bins (true/false, category A/B/C)
+
+  FILL & BUILD
+  • Fill-in-the-blank  — cloze sentences with text input or word bank
+  • Sentence builder   — drag word tiles to construct the correct sentence
+  • Code/formula fill  — fill missing parts of a formula, equation, or code snippet
+  • Concept map        — place labeled nodes and connect them with arrows
+
+  QUIZ VARIANTS
+  • MCQ with twist     — after answering, show "why the wrong answers fail" explanation
+  • True / False storm — rapid-fire T/F with animated correct/wrong feedback
+  • Confidence meter   — after answering, rate confidence 1–5; show calibration score
+  • Hot or Not         — swipe-style binary judgment on statements
+
+  STORY / SIMULATION
+  • Branching story    — 2–3 decision points, each with a consequence panel
+  • Debug the mistake  — show flawed reasoning/code/argument, learner finds the error
+  • Role play          — "You are the ___. A user asks: ___. What do you say?"
+  • What happens next? — show scenario, pause, let learner predict the outcome
+
+  CREATIVE / GENERATIVE
+  • Teach it back      — learner writes an explanation; keyword highlighting shows coverage
+  • Analogy builder    — "This is like ___ because ___" prompt with example starters
+  • Mnemonic maker     — learner creates an acronym or rhyme for a list of concepts
+  • Explain to a 5-yr-old — simplification challenge with a readability indicator
+
+  CHALLENGE / BOSS
+  • Timed challenge    — countdown clock adds pressure to a familiar mechanic
+  • Escalating quiz    — difficulty ramps: easy → medium → hard → tricky edge case
+  • Boss health bar    — correct answers damage the boss; wrong answers hurt the player
+  • Streak run         — answer N correct in a row without a mistake to win
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+DOMINANT MECHANIC DESIGN GUIDE: {chapter_type}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+{type_guidance}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TECHNICAL REQUIREMENTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. Single HTML file — ALL CSS and JS must be inline.
+   The ONLY allowed external CDN resources are:
+     • Google Fonts  : https://fonts.googleapis.com
+     • KaTeX (math)  : https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css
+                       https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js
+                       https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js
+     • marked.js     : https://cdn.jsdelivr.net/npm/marked@9/marked.min.js
+
+2. ALWAYS include KaTeX and marked.js — every chapter may contain math or markdown.
+   Initialise them at the bottom of <body>:
+     • marked : render markdown first — element.innerHTML = marked.parse(source)
+     • KaTeX  : then call renderMathInElement(document.body, { delimiters: [
+                  {left:"$$",right:"$$",display:true}, {left:"$",right:"$",display:false},
+                  {left:"\\(",right:"\\)",display:false}, {left:"\\[",right:"\\]",display:true}
+                ], throwOnError: false });
+
+3. Pacing — use whatever flow feels right: all visible and scrollable, accordion sections,
+   step-by-step unlock, or tabbed. The key is the learner feels guided, not overwhelmed.
+   A subtle progress indicator (bar or dots) is encouraged but not required.
+
+5. Mobile-responsive using CSS Grid/Flexbox.
+
+6. Top navigation bar: course title | chapter {chapter_number}/{total_chapters} | prev | home | next
+
+7. All interactions must work with vanilla JavaScript (no frameworks).
+
+8. Track completion via localStorage: key = "completed_{course_id}_ch{chapter_number}"
+   Set it when the learner clicks "Mark Complete" in the Reflection section.
+
+9. Use the design system below consistently.
+
+KaTeX dark-theme overrides (add to inline <style>):
+  .katex { color: #E8E8FF; }
+  .katex-display { overflow-x: auto; padding: 8px 0; }
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+DESIGN SYSTEM (must follow exactly)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Font         : 'Inter' from Google Fonts
+Background   : #0F0F1A
+Card BG      : #1A1A2E
+Card BG Alt  : #16213E
+Border       : rgba(108,99,255,0.2)
+Text Primary : #E8E8FF
+Text Muted   : #8888AA
+Primary      : #6C63FF  (purple)
+Secondary    : #FF6584  (pink/red)
+Success      : #43E97B  (green)
+Warning      : #FFD93D  (yellow)
+Danger       : #FF6B6B  (red)
+Info         : #4ECDC4  (teal)
+
+Section labels use the section's accent colour (cycle through Primary → Info → Success → Warning → Secondary).
+Each section has a subtle left-border in that colour to visually distinguish it.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+COURSE ID (for localStorage)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+{course_id}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+OUTPUT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Return ONLY the complete HTML starting with `<!DOCTYPE html>`.
+No explanation. No markdown code fences. Just the raw HTML.

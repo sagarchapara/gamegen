@@ -1,0 +1,131 @@
+[
+  {
+    "chapter_number": 1,
+    "title": "The Magic of Contextual Meaning",
+    "type": "Hook",
+    "learning_objective": "By the end of this chapter, the learner will be able to explain the primary goal of the attention mechanism: transforming static word embeddings into context-aware representations.",
+    "summary": "This introduction recaps how transformers turn tokens into high-dimensional vectors (embeddings) where directions represent semantic meaning. It sets the stage for the attention mechanism, explaining its goal to adjust these generic embeddings based on surrounding context.",
+    "transcript_segment": "In the last chapter, you and I started to step through the internal workings of a transformer. This is one of the key pieces of technology inside large language models, and a lot of other tools in the modern wave of AI. It first hit the scene in a now-famous 2017 paper called Attention is All You Need, and in this chapter you and I will dig into what this attention mechanism is, visualizing how it processes data. As a quick recap, here's the important context I want you to have in mind. The goal of the model that you and I are studying is to take in a piece of text and predict what word comes next. The input text is broken up into little pieces that we call tokens... The first step in a transformer is to associate each token with a high-dimensional vector, what we call its embedding. The most important idea I want you to have in mind is how directions in this high-dimensional space of all possible embeddings can correspond with semantic meaning... The aim of a transformer is to progressively adjust these embeddings so that they don't merely encode an individual word, but instead they bake in some much, much richer contextual meaning.",
+    "key_concepts": [
+      "Transformers",
+      "Tokens",
+      "Embeddings",
+      "Semantic meaning in vector space",
+      "Contextual meaning"
+    ],
+    "estimated_duration_minutes": 2,
+    "interaction_hints": "Interactive 3D vector space showing 'masculine' to 'feminine' transition. Clicking token nodes reveals their generic definitions, setting up the 'mystery' of how they gain context."
+  },
+  {
+    "chapter_number": 2,
+    "title": "Uncovering the Meaning of 'Mole'",
+    "type": "Explore",
+    "learning_objective": "By the end of this chapter, the learner will be able to demonstrate how a single word can have vastly different vector representations depending on its surrounding text.",
+    "summary": "Through concrete examples like 'mole' (animal vs. chemistry vs. skin) and 'tower' (Eiffel vs. miniature), learners explore the necessity of updating generic word vectors. It illustrates the 'why' behind attention before diving into the 'how'.",
+    "transcript_segment": "I should say up front that a lot of people find the attention mechanism, this key piece in a transformer, very confusing, so don't worry if it takes some time for things to sink in. I think that before we dive into the computational details and all the matrix multiplications, it's worth thinking about a couple examples for the kind of behavior that we want attention to enable. Consider the phrases American shrew mole, one mole of carbon dioxide, and take a biopsy of the mole. You and I know that the word mole has different meanings in each one of these, based on the context. But after the first step of a transformer... the vector that's associated with mole would be the same in all of these cases... It's only in the next step of the transformer that the surrounding embeddings have the chance to pass information into this one. The picture you might have in mind is that there are multiple distinct directions in this embedding space encoding the multiple distinct meanings of the word mole, and that a well-trained attention block calculates what you need to add to the generic embedding to move it to one of these specific directions... More generally than just refining the meaning of a word, the attention block allows the model to move information encoded in one embedding to that of another... somehow encoding all of the information from the full context window that's relevant to predicting the next word.",
+    "key_concepts": [
+      "Polysemy",
+      "Context-dependent vectors",
+      "Information transfer between embeddings"
+    ],
+    "estimated_duration_minutes": 3,
+    "interaction_hints": "Branching exploration where the user drags the word 'mole' into three different partial sentences. A visual vector arrow shifts its angle wildly depending on the sentence it lands in."
+  },
+  {
+    "chapter_number": 3,
+    "title": "Asking the Right Questions (Queries)",
+    "type": "Guided Concept",
+    "learning_objective": "By the end of this chapter, the learner will be able to define the Query matrix and describe how it maps a token's embedding into a space designed to 'ask' for contextual information.",
+    "summary": "Using the example phrase 'a fluffy blue creature', this chapter introduces the Query (Q) matrix. It explains how a token (like a noun) creates a 'query' vector to actively seek out relevant modifiers (like adjectives) from its context.",
+    "transcript_segment": "To step through the computations, though, let's take a much simpler example. Imagine that the input includes the phrase, a fluffy blue creature roamed the verdant forest. And for the moment, suppose that the only type of update that we care about is having the adjectives adjust the meanings of their corresponding nouns... The initial embedding for each word is some high dimensional vector that only encodes the meaning of that particular word with no context. Actually, that's not quite true. They also encode the position of the word... The goal is to have a series of computations produce a new refined set of embeddings where, for example, those corresponding to the nouns have ingested the meaning from their corresponding adjectives. And playing the deep learning game, we want most of the computations involved to look like matrix-vector products... For the first step of this process, you might imagine each noun, like creature, asking the question, hey, are there any adjectives sitting in front of me?... That question is somehow encoded as yet another vector, another list of numbers, which we call the query for this word... Computing this query looks like taking a certain matrix, which I'll label wq, and multiplying it by the embedding... imagining an example that we might hope that it would learn, we'll suppose that this query matrix maps the embeddings of nouns to certain directions in this smaller query space that somehow encodes the notion of looking for adjectives in preceding positions.",
+    "key_concepts": [
+      "Positional encoding",
+      "Matrix-vector products",
+      "Query matrix (Wq)",
+      "Query vectors"
+    ],
+    "estimated_duration_minutes": 4,
+    "interaction_hints": "Draggable matrix multiplier UI. The learner drags a 'noun' token through a 'Query Filter' (Wq matrix), causing it to emit a glowing, smaller-dimensional 'Query' vector."
+  },
+  {
+    "chapter_number": 4,
+    "title": "Matching Keys to Queries",
+    "type": "Build / Explain",
+    "learning_objective": "By the end of this chapter, the learner will be able to construct an attention pattern grid by calculating dot products between Query and Key vectors and applying a softmax function.",
+    "summary": "This chapter introduces Key (K) vectors and shows how dot products between Keys and Queries determine relevance. The learner sees how these scores are normalized into probabilities using the softmax function to create the final attention pattern.",
+    "transcript_segment": "At the same time, associated with this is a second matrix called the key matrix, which you also multiply by every one of the embeddings. This produces a second sequence of vectors that we call the keys. Conceptually, you want to think of the keys as potentially answering the queries... In our example, you would imagine that the key matrix maps the adjectives like fluffy and blue to vectors that are closely aligned with the query produced by the word creature. To measure how well each key matches each query, you compute a dot product between each possible key-query pair. I like to visualize a grid full of a bunch of dots, where the bigger dots correspond to the larger dot products, the places where the keys and queries align... So we have this grid of values that can be any real number from negative infinity to infinity, giving us a score for how relevant each word is to updating the meaning of every other word. The way we're about to use these scores is to take a certain weighted sum along each column, weighted by the relevance. So instead of having values range from negative infinity to infinity, what we want is for the numbers in these columns to be between 0 and 1, and for each column to add up to 1, as if they were a probability distribution... We compute a softmax along each one of these columns to normalize the values... We call this grid an attention pattern.",
+    "key_concepts": [
+      "Key matrix (Wk)",
+      "Dot product (relevance score)",
+      "Softmax normalization",
+      "Attention pattern grid"
+    ],
+    "estimated_duration_minutes": 4,
+    "interaction_hints": "Grid builder activity. User draws lines to connect 'Query' nodes to 'Key' nodes. Strong dot-product connections light up. A slider allows the user to apply 'softmax' and watch numbers visually squeeze into percentages (0-1)."
+  },
+  {
+    "chapter_number": 5,
+    "title": "The Masking Puzzle",
+    "type": "Practice Puzzle",
+    "learning_objective": "By the end of this chapter, the learner will be able to apply masking to an attention grid to prevent 'future' tokens from influencing the context of 'past' tokens during training.",
+    "summary": "The learner must solve a logical problem: how do you train an AI to predict the next word without letting it 'peek' at the answers ahead of it? The concept of causal masking (setting future values to negative infinity) is introduced.",
+    "transcript_segment": "Now if you look at the original transformer paper, there's a really compact way that they write this all down... A small technical detail that I didn't mention is that for numerical stability, it happens to be helpful to divide all of these values by the square root of the dimension in that key query space... During the training process, when you run this model on a given text example... it turns out to make the whole training process a lot more efficient if you simultaneously have it predict every possible next token following each initial subsequence of tokens in this passage... For the purposes of our attention pattern, it means that you never want to allow later words to influence earlier words, since otherwise they could kind of give away the answer for what comes next. What this means is that we want all of these spots here, the ones representing later tokens influencing earlier ones, to somehow be forced to be zero. The simplest thing you might think to do is to set them equal to zero, but if you did that the columns wouldn't add up to one anymore, they wouldn't be normalized. So instead, a common way to do this is that before applying softmax, you set all of those entries to be negative infinity. If you do that, then after applying softmax, all of those get turned into zero, but the columns stay normalized. This process is called masking.",
+    "key_concepts": [
+      "Scaling by square root of dimension",
+      "Parallel training efficiency",
+      "Information leakage (cheating)",
+      "Masking with negative infinity"
+    ],
+    "estimated_duration_minutes": 3,
+    "interaction_hints": "A logic puzzle UI: The user sees an attention grid and must figure out how to hide 'future' words. They drag a '-\u221e' blackout block over the upper triangle of the matrix to successfully pass the puzzle."
+  },
+  {
+    "chapter_number": 6,
+    "title": "Updating Meaning with Values",
+    "type": "Guided Concept",
+    "learning_objective": "By the end of this chapter, the learner will be able to compute the final embedding update by calculating a weighted sum of Value vectors using the attention pattern.",
+    "summary": "With the attention pattern complete, this chapter introduces the Value (V) matrix. It explains how tokens use the attention weights to mix together their corresponding Value vectors, producing the final refined context embedding.",
+    "transcript_segment": "Okay, great, computing this pattern lets the model deduce which words are relevant to which other words. Now you need to actually update the embeddings, allowing words to pass information to whichever other words they're relevant to... This most straightforward way would be to use a third matrix, what we call the value matrix, which you multiply by the embedding of that first word, for example Fluffy. The result of this is what you would call a value vector, and this is something that you add to the embedding of the second word, in this case something you add to the embedding of Creature... When you multiply this value matrix by the embedding of a word, you might think of it as saying, if this word is relevant to adjusting the meaning of something else, what exactly should be added to the embedding of that something else in order to reflect this?... For each column in this diagram, you multiply each of the value vectors by the corresponding weight in that column. For example here, under the embedding of Creature, you would be adding large proportions of the value vectors for Fluffy and Blue, while all of the other value vectors get zeroed out... And then finally, the way to actually update the embedding associated with this column... you add together all of these rescaled values in the column, producing a change that you want to add, that I'll label delta-e, and then you add that to the original embedding... producing a sequence of more refined embeddings popping out of the attention block.",
+    "key_concepts": [
+      "Value matrix (Wv)",
+      "Value vectors",
+      "Weighted sum",
+      "Embedding update (Delta E)"
+    ],
+    "estimated_duration_minutes": 4,
+    "interaction_hints": "A color-mixing visualization. The user applies the attention weights (e.g., 90% 'fluffy' white, 80% 'blue' blue) and watches the vectors physically merge and add themselves to the original 'creature' vector to create a new, modified node."
+  },
+  {
+    "chapter_number": 7,
+    "title": "Multi-Headed Attention in Action",
+    "type": "Simulation",
+    "learning_objective": "By the end of this chapter, the learner will be able to simulate multi-headed attention by recognizing how multiple parallel attention heads extract different types of contextual relationships simultaneously.",
+    "summary": "Attention doesn't just happen once; it happens in parallel across dozens of 'heads'. This simulation explains how different heads look for different contextual clues (grammar, entity resolution, etc.) and sum their findings together.",
+    "transcript_segment": "In our central example we focused on adjectives updating nouns, but of course there are lots of different ways that context can influence the meaning of a word. If the words they crashed the preceded the word car, it has implications for the shape and structure of that car. And a lot of associations might be less grammatical. If the word wizard is anywhere in the same passage as Harry, it suggests that this might be referring to Harry Potter, whereas if instead the words Queen, Sussex, and William were in that passage, then perhaps the embedding of Harry should instead be updated to refer to the prince... As I said before, everything we described is a single head of attention, and a full attention block inside a transformer consists of what's called multi-headed attention, where you run a lot of these operations in parallel, each with its own distinct key query and value maps. GPT-3 for example uses 96 attention heads inside each block... What this means is that for each position in the context, each token, every one of these heads produces a proposed change to be added to the embedding in that position. So what you do is you sum together all of those proposed changes, one for each head, and you add the result to the original embedding of that position... The overall idea is that by running many distinct heads in parallel, you're giving the model the capacity to learn many distinct ways that context changes meaning.",
+    "key_concepts": [
+      "Multi-headed attention",
+      "Parallel computation",
+      "Feature extraction variety",
+      "Summing parallel updates"
+    ],
+    "estimated_duration_minutes": 4,
+    "interaction_hints": "A dashboard interface with parallel glowing streams. The user acts as the 'Transformer Controller', toggling different simulated heads (e.g., 'Grammar Head', 'Pop Culture Head') to see how activating different heads changes the final prediction of the word 'Harry'."
+  },
+  {
+    "chapter_number": 8,
+    "title": "The Big Picture of Transformers",
+    "type": "Reflection",
+    "learning_objective": "By the end of this chapter, the learner will be able to synthesize the role of attention blocks within the larger architecture and scale of modern large language models.",
+    "summary": "Zooming out, the learner reflects on how multiple attention layers, intertwined with Multi-Layer Perceptrons (MLPs), create deep abstract understanding. It concludes by highlighting how parallelization and sheer scale drive modern AI capabilities.",
+    "transcript_segment": "Setting aside all the technical nuances, in the preview from the last chapter we saw how data flowing through a transformer doesn't just flow through a single attention block. For one thing, it also goes through these other operations called multi-layer perceptrons... And then it repeatedly goes through many many copies of both of these operations. What this means is that after a given word imbibes some of its context, there are many more chances for this more nuanced embedding to be influenced by its more nuanced surroundings. The further down the network you go... the hope is that there's the capacity to encode higher level and more abstract ideas about a given input beyond just descriptors and grammatical structure. Things like sentiment and tone and whether it's a poem and what underlying scientific truths are relevant... GPT-3 includes 96 distinct layers, so the total number of key query and value parameters is multiplied by another 96, which brings the total sum to just under 58 billion distinct parameters devoted to all of the attention heads... even though attention gets all of the attention, the majority of parameters come from the blocks sitting in between these steps... A big part of the story for the success of the attention mechanism is not so much any specific kind of behaviour that it enables, but the fact that it's extremely parallelizable, meaning that you can run a huge number of computations in a short time using GPUs. Given that one of the big lessons about deep learning in the last decade or two has been that scale alone seems to give huge qualitative improvements... there's a huge advantage to parallelizable architectures.",
+    "key_concepts": [
+      "Network depth and layers",
+      "Multi-layer perceptrons (MLPs)",
+      "High-level abstraction",
+      "Parameter scale",
+      "Parallelization (GPUs)"
+    ],
+    "estimated_duration_minutes": 3,
+    "interaction_hints": "Interactive scroll-telling summary. As the user scrolls, a single attention block zooms out to reveal 96 layers, 175B parameters, and racks of GPUs lighting up, ending with a synthesis checklist of what they've mastered."
+  }
+]

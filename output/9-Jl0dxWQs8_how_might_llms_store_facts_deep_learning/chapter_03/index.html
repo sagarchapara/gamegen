@@ -1,0 +1,609 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Defining Facts as Vector Directions</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    
+    <style>
+        :root {
+            --bg: #0F0F1A;
+            --card-bg: #1A1A2E;
+            --card-bg-alt: #16213E;
+            --border: rgba(108, 99, 255, 0.2);
+            --text-primary: #E8E8FF;
+            --text-muted: #8888AA;
+            --primary: #6C63FF;
+            --secondary: #FF6584;
+            --success: #43E97B;
+            --warning: #FFD93D;
+            --danger: #FF6B6B;
+            --info: #4ECDC4;
+            --nav-height: 60px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Typography */
+        h1, h2, h3 { font-weight: 800; line-height: 1.2; }
+        h1 { font-size: 2rem; margin-bottom: 0.5rem; }
+        h2 { font-size: 1.5rem; margin-bottom: 1rem; }
+        p { margin-bottom: 1rem; color: var(--text-muted); }
+        strong { color: var(--text-primary); }
+
+        /* KaTeX Overrides */
+        .katex { color: #E8E8FF; }
+        .katex-display { overflow-x: auto; padding: 8px 0; }
+
+        /* Navigation */
+        nav {
+            position: fixed;
+            top: 0; width: 100%; height: var(--nav-height);
+            background: rgba(15, 15, 26, 0.9);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 2rem;
+            z-index: 1000;
+        }
+        .nav-links { display: flex; gap: 1rem; }
+        .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: color 0.2s;
+        }
+        .nav-links a:hover { color: var(--primary); }
+        .chapter-badge {
+            background: rgba(108, 99, 255, 0.1);
+            color: var(--primary);
+            padding: 0.2rem 0.6rem;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        /* Layout */
+        main {
+            max-width: 900px;
+            margin: calc(var(--nav-height) + 2rem) auto 4rem;
+            padding: 0 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 3rem;
+        }
+
+        section {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            position: relative;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeUp 0.6s ease forwards;
+        }
+
+        @keyframes fadeUp {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Section Accents */
+        .sec-hook { border-left: 4px solid var(--primary); }
+        .sec-teach { border-left: 4px solid var(--info); }
+        .sec-play { border-left: 4px solid var(--success); }
+        .sec-apply { border-left: 4px solid var(--warning); }
+        .sec-drill { border-left: 4px solid var(--secondary); }
+        .sec-reflect { border-left: 4px solid var(--primary); }
+
+        .section-label {
+            position: absolute;
+            top: -12px;
+            left: 2rem;
+            background: var(--bg);
+            padding: 0 10px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .sec-hook .section-label { color: var(--primary); }
+        .sec-teach .section-label { color: var(--info); }
+        .sec-play .section-label { color: var(--success); }
+        .sec-apply .section-label { color: var(--warning); }
+        .sec-drill .section-label { color: var(--secondary); }
+        .sec-reflect .section-label { color: var(--primary); }
+
+        /* Buttons */
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(108, 99, 255, 0.3);
+        }
+        button:disabled {
+            background: var(--card-bg-alt);
+            color: var(--text-muted);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Guided Walkthrough */
+        .guide-step {
+            display: none;
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--card-bg-alt);
+        }
+        .guide-step.active {
+            display: block;
+            animation: fadeUp 0.5s ease;
+        }
+        .step-number {
+            display: inline-block;
+            width: 28px; height: 28px;
+            background: rgba(78, 205, 196, 0.2);
+            color: var(--info);
+            border-radius: 50%;
+            text-align: center;
+            line-height: 28px;
+            font-weight: 800;
+            margin-right: 0.5rem;
+        }
+
+        /* Dial & Measure Mechanic */
+        .interactive-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: var(--card-bg-alt);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-top: 1.5rem;
+        }
+        .gauge-container {
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+        .gauge-value {
+            font-size: 4rem;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            transition: color 0.1s;
+        }
+        .gauge-label {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        #dial-svg {
+            width: 300px;
+            height: 300px;
+            touch-action: none;
+            cursor: grab;
+            overflow: visible;
+        }
+        #dial-svg:active { cursor: grabbing; }
+        
+        .vector-target { stroke: var(--text-muted); stroke-width: 4; stroke-linecap: round; }
+        .vector-test { stroke: var(--primary); stroke-width: 6; stroke-linecap: round; filter: drop-shadow(0 0 8px var(--primary)); }
+        .vector-origin { fill: var(--text-primary); }
+
+        /* Particles */
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: spark 0.6s ease-out forwards;
+        }
+        @keyframes spark {
+            0% { transform: scale(1) translate(0,0); opacity: 1; }
+            100% { transform: scale(0) translate(var(--tx), var(--ty)); opacity: 0; }
+        }
+
+        /* Quiz */
+        .quiz-option {
+            background: var(--card-bg-alt);
+            border: 1px solid var(--border);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .quiz-option:hover { background: rgba(108, 99, 255, 0.1); }
+        .quiz-option.correct { background: rgba(67, 233, 123, 0.1); border-color: var(--success); }
+        .quiz-option.wrong { background: rgba(255, 107, 107, 0.1); border-color: var(--danger); }
+        
+        /* Journal */
+        textarea {
+            width: 100%;
+            background: var(--card-bg-alt);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 1rem;
+            border-radius: 8px;
+            font-family: 'Inter', sans-serif;
+            resize: vertical;
+            min-height: 100px;
+            margin-bottom: 1rem;
+        }
+        textarea:focus { outline: none; border-color: var(--primary); }
+
+        .markdown-body { color: var(--text-muted); }
+        .markdown-body p { margin-bottom: 1rem; }
+        .markdown-body code { background: rgba(255,255,255,0.1); padding: 0.1rem 0.3rem; border-radius: 4px; font-size: 0.9em; }
+
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="nav-links">
+            <a href="../index.html">Course Home</a>
+            <a href="../chapter_02/index.html">← Prev</a>
+        </div>
+        <div>
+            <span class="chapter-badge">Chapter 3 of 8</span>
+        </div>
+        <div class="nav-links">
+            <a href="../chapter_04/index.html">Next →</a>
+        </div>
+    </nav>
+
+    <main>
+        <!-- 1. HOOK -->
+        <section class="sec-hook">
+            <div class="section-label">Concept</div>
+            <h1>How does a network encode "Michael"?</h1>
+            <div class="markdown-body">
+                We know LLMs process data in a vast, high-dimensional space. But how do we bridge the gap between abstract numbers and concrete facts, like knowing the first name is **Michael**?
+                
+                To explore this, we need to set up a **toy model** with a few simple mathematical assumptions.
+            </div>
+        </section>
+
+        <!-- 2. TEACH (Guided Concept) -->
+        <section class="sec-teach">
+            <div class="section-label">Walkthrough</div>
+            <h2>Building the Toy Model</h2>
+            
+            <div id="step1" class="guide-step active">
+                <div><span class="step-number">1</span><strong>Features as Directions</strong></div>
+                <div class="markdown-body mt-2">
+                    Suppose that within our high-dimensional space, one specific, fixed direction represents the concept of the first name **Michael**. 
+                    
+                    Another, nearly perpendicular direction represents the last name **Jordan**. A third represents **Basketball**.
+                </div>
+                <button class="mt-3" onclick="nextStep(2)">Next: How do we measure this? →</button>
+            </div>
+
+            <div id="step2" class="guide-step">
+                <div><span class="step-number">2</span><strong>The Measuring Stick</strong></div>
+                <div class="markdown-body mt-2">
+                    If you pluck out a vector being processed by the network, how do you know if it "means" Michael? 
+                    
+                    We use the **Dot Product**. Think of it as a measuring stick for alignment.
+                </div>
+                <button class="mt-3" onclick="nextStep(3)">Next: The Rule of 1 →</button>
+            </div>
+
+            <div id="step3" class="guide-step">
+                <div><span class="step-number">3</span><strong>Perfect Alignment</strong></div>
+                <div class="markdown-body mt-2">
+                    In our toy model, if a vector's dot product with the "Michael" direction is **exactly 1**, that vector is encoding the idea of that first name.
+                    
+                    If the dot product is $0$ or negative, the vector doesn't align with that direction at all. *(For simplicity, we ignore what >1 means).*
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. PLAY (Dial & Measure) -->
+        <section class="sec-play">
+            <div class="section-label">Interactive</div>
+            <h2>Align the Vector</h2>
+            <p>Grab the glowing test vector and drag it. Try to perfectly align it with the fixed "Michael" feature direction to achieve a dot product of 1.00.</p>
+
+            <div class="interactive-area" id="play-area">
+                <div class="gauge-container">
+                    <div class="gauge-label">Dot Product</div>
+                    <div class="gauge-value" id="gauge-val" style="color: var(--primary)">0.00</div>
+                </div>
+
+                <svg id="dial-svg" viewBox="0 0 300 300">
+                    <!-- Grid/Background -->
+                    <circle cx="150" cy="150" r="120" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="2"/>
+                    <line x1="30" y1="150" x2="270" y2="150" stroke="rgba(255,255,255,0.1)" stroke-width="1" stroke-dasharray="4"/>
+                    <line x1="150" y1="30" x2="150" y2="270" stroke="rgba(255,255,255,0.1)" stroke-width="1" stroke-dasharray="4"/>
+                    
+                    <!-- Fixed Feature Vector (Target at 0 degrees, pointing right) -->
+                    <g transform="translate(150, 150)">
+                        <line x1="0" y1="0" x2="100" y2="0" class="vector-target" marker-end="url(#arrow-target)"/>
+                        <text x="110" y="5" fill="var(--text-muted)" font-size="12" font-weight="600">Feature: "Michael"</text>
+                    </g>
+
+                    <!-- Test Vector (Draggable) -->
+                    <g transform="translate(150, 150)" id="test-vector-group">
+                        <line x1="0" y1="0" x2="0" y2="-100" class="vector-test" marker-end="url(#arrow-test)"/>
+                        <text x="0" y="-115" fill="var(--primary)" font-size="12" font-weight="600" text-anchor="middle">Test Token</text>
+                    </g>
+
+                    <!-- Origin point -->
+                    <circle cx="150" cy="150" r="6" class="vector-origin"/>
+
+                    <defs>
+                        <marker id="arrow-target" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                            <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--text-muted)"/>
+                        </marker>
+                        <marker id="arrow-test" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                            <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--primary)"/>
+                        </marker>
+                    </defs>
+                </svg>
+            </div>
+        </section>
+
+        <!-- 4. APPLY -->
+        <section class="sec-apply">
+            <div class="section-label">Context</div>
+            <h2>Spanning Multiple Tokens</h2>
+            <div class="markdown-body">
+                What if a vector is meant to represent the full name **Michael Jordan**?
+                
+                Because the text spans two different tokens, the vector for the second token ("Jordan") needs to have a dot product of $1$ with **both** the "Michael" direction and the "Jordan" direction.
+                
+                How is this possible? It assumes an earlier **Attention Block** successfully passed information from the first token to the second, updating its vector to encode both names.
+            </div>
+        </section>
+
+        <!-- 5. DRILL -->
+        <section class="sec-drill">
+            <div class="section-label">Check</div>
+            <h2>Quick Recall</h2>
+            <p>Based on our toy model rules:</p>
+            
+            <div id="quiz-container">
+                <p><strong>If a vector's dot product with the "Basketball" direction is 0, what does this imply?</strong></p>
+                <div class="quiz-option" onclick="checkAnswer(this, false)">It strongly represents Basketball.</div>
+                <div class="quiz-option" onclick="checkAnswer(this, true)">It does not align with the concept of Basketball.</div>
+                <div class="quiz-option" onclick="checkAnswer(this, false)">It represents a combination of Michael and Basketball.</div>
+            </div>
+        </section>
+
+        <!-- 6. REFLECT -->
+        <section class="sec-reflect">
+            <div class="section-label">Complete</div>
+            <h2>Summary</h2>
+            <div class="markdown-body mb-3">
+                We've established the foundation for our toy model:
+                * **Directions** = Features/Concepts (e.g., "Michael").
+                * **Dot Product** = The measure of alignment.
+                * **Value of 1** = The vector successfully encodes that feature.
+            </div>
+            
+            <p><strong>Reflect:</strong> Why do you think it's important that features are represented as nearly perpendicular directions in high-dimensional space?</p>
+            <textarea placeholder="Jot down your thoughts here..."></textarea>
+            
+            <button id="complete-btn" onclick="markComplete()">Mark Chapter Complete</button>
+            <p id="completion-msg" style="color: var(--success); display: none; margin-top: 1rem; font-weight: 600;">✓ Saved! You can move to the next chapter.</p>
+        </section>
+
+    </main>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@9/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    
+    <script>
+        const COURSE_ID = "9-Jl0dxWQs8_ch3";
+
+        // Initialize Markdown and Math
+        document.addEventListener("DOMContentLoaded", () => {
+            document.querySelectorAll('.markdown-body').forEach(el => {
+                el.innerHTML = marked.parse(el.innerHTML);
+            });
+            
+            renderMathInElement(document.body, {
+                delimiters: [
+                    {left: "$$", right: "$$", display: true},
+                    {left: "$", right: "$", display: false},
+                    {left: "\\(", right: "\\)", display: false},
+                    {left: "\\[", right: "\\]", display: true}
+                ],
+                throwOnError: false
+            });
+
+            checkCompletionState();
+        });
+
+        // Guided Walkthrough
+        function nextStep(stepNum) {
+            const step = document.getElementById(`step${stepNum}`);
+            if (step) {
+                step.classList.add('active');
+                event.target.style.display = 'none'; // hide clicked button
+            }
+        }
+
+        // Dial & Measure Interactive Mechanic
+        const svg = document.getElementById('dial-svg');
+        const testGroup = document.getElementById('test-vector-group');
+        const gaugeVal = document.getElementById('gauge-val');
+        const playArea = document.getElementById('play-area');
+        
+        let isDragging = false;
+        let currentAngleDeg = -90; // starts pointing UP
+        let hasHitOne = false;
+
+        function getAngle(e) {
+            const rect = svg.getBoundingClientRect();
+            // Handle touch vs mouse
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            
+            const x = clientX - rect.left - 150;
+            const y = clientY - rect.top - 150;
+            return Math.atan2(y, x);
+        }
+
+        function updateDial(angleRad) {
+            // Target is at 0 rad (pointing right)
+            let deg = angleRad * (180 / Math.PI);
+            
+            // Snap logic
+            let dotProduct = Math.cos(angleRad);
+            
+            if (dotProduct > 0.98) {
+                dotProduct = 1.00;
+                deg = 0;
+            }
+
+            testGroup.setAttribute('transform', `translate(150,150) rotate(${deg})`);
+            
+            gaugeVal.textContent = dotProduct.toFixed(2);
+
+            // Visual feedback
+            if (dotProduct === 1.00) {
+                gaugeVal.style.color = "var(--success)";
+                testGroup.querySelector('.vector-test').style.stroke = "var(--success)";
+                testGroup.querySelector('.vector-test').style.filter = "drop-shadow(0 0 12px var(--success))";
+                if (!hasHitOne) {
+                    triggerSparks();
+                    hasHitOne = true;
+                }
+            } else {
+                gaugeVal.style.color = "var(--primary)";
+                testGroup.querySelector('.vector-test').style.stroke = "var(--primary)";
+                testGroup.querySelector('.vector-test').style.filter = "drop-shadow(0 0 8px var(--primary))";
+                hasHitOne = false;
+            }
+        }
+
+        function startDrag(e) {
+            isDragging = true;
+            e.preventDefault();
+        }
+
+        function drag(e) {
+            if (!isDragging) return;
+            e.preventDefault();
+            const angleRad = getAngle(e);
+            updateDial(angleRad);
+        }
+
+        function endDrag() {
+            isDragging = false;
+        }
+
+        // Mouse events
+        svg.addEventListener('mousedown', startDrag);
+        window.addEventListener('mousemove', drag);
+        window.addEventListener('mouseup', endDrag);
+
+        // Touch events
+        svg.addEventListener('touchstart', startDrag, {passive: false});
+        window.addEventListener('touchmove', drag, {passive: false});
+        window.addEventListener('touchend', endDrag);
+
+        // Initial set
+        updateDial(-Math.PI / 2);
+
+        // Particle Effects
+        function triggerSparks() {
+            for(let i=0; i<15; i++) {
+                const spark = document.createElement('div');
+                spark.className = 'particle';
+                
+                // Random angle and distance
+                const angle = Math.random() * Math.PI * 2;
+                const dist = 40 + Math.random() * 60;
+                const tx = Math.cos(angle) * dist + 'px';
+                const ty = Math.sin(angle) * dist + 'px';
+                
+                spark.style.setProperty('--tx', tx);
+                spark.style.setProperty('--ty', ty);
+                spark.style.width = (4 + Math.random()*4) + 'px';
+                spark.style.height = spark.style.width;
+                spark.style.background = 'var(--success)';
+                spark.style.left = '50%';
+                spark.style.top = '40%';
+                spark.style.boxShadow = '0 0 8px var(--success)';
+                
+                playArea.appendChild(spark);
+                
+                setTimeout(() => spark.remove(), 600);
+            }
+        }
+
+        // Quiz Logic
+        function checkAnswer(el, isCorrect) {
+            const container = document.getElementById('quiz-container');
+            const options = container.querySelectorAll('.quiz-option');
+            options.forEach(opt => {
+                opt.style.pointerEvents = 'none';
+                if(opt === el) {
+                    opt.classList.add(isCorrect ? 'correct' : 'wrong');
+                }
+            });
+            
+            if(!isCorrect) {
+                // Find correct one and highlight it slightly
+                options.forEach(opt => {
+                    if(opt.getAttribute('onclick').includes('true')) {
+                        opt.style.border = '1px solid var(--success)';
+                    }
+                });
+            }
+        }
+
+        // LocalStorage & Completion
+        function markComplete() {
+            localStorage.setItem(`completed_${COURSE_ID}`, "true");
+            const btn = document.getElementById('complete-btn');
+            const msg = document.getElementById('completion-msg');
+            btn.style.display = 'none';
+            msg.style.display = 'block';
+        }
+
+        function checkCompletionState() {
+            if (localStorage.getItem(`completed_${COURSE_ID}`)) {
+                const btn = document.getElementById('complete-btn');
+                const msg = document.getElementById('completion-msg');
+                btn.style.display = 'none';
+                msg.style.display = 'block';
+            }
+        }
+
+    </script>
+</body>
+</html>

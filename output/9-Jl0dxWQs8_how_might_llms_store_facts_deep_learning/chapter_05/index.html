@@ -1,0 +1,549 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Non-linearity: The ReLU AND Gate | Deep Learning</title>
+    
+    <!-- External Dependencies -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    
+    <style>
+        :root {
+            --bg-base: #0F0F1A;
+            --bg-card: #1A1A2E;
+            --bg-card-alt: #16213E;
+            --border-color: rgba(108,99,255,0.2);
+            --text-primary: #E8E8FF;
+            --text-muted: #8888AA;
+            
+            --primary: #6C63FF;
+            --secondary: #FF6584;
+            --success: #43E97B;
+            --warning: #FFD93D;
+            --danger: #FF6B6B;
+            --info: #4ECDC4;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* KaTeX Overrides */
+        .katex { color: var(--text-primary); }
+        .katex-display { overflow-x: auto; padding: 8px 0; }
+
+        /* Navigation */
+        nav {
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .nav-title { font-weight: 600; color: var(--text-muted); font-size: 0.9rem;}
+        .nav-links { display: flex; gap: 1rem; }
+        .nav-links a {
+            color: var(--primary);
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: color 0.2s;
+        }
+        .nav-links a:hover { color: var(--text-primary); }
+
+        /* Container */
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Sections */
+        section {
+            background-color: var(--bg-card);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border-left: 4px solid;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeIn 0.6s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .sec-hook { border-color: var(--primary); animation-delay: 0.1s;}
+        .sec-teach { border-color: var(--info); animation-delay: 0.2s;}
+        .sec-play { border-color: var(--success); animation-delay: 0.3s; background-color: var(--bg-card-alt);}
+        .sec-drill { border-color: var(--warning); animation-delay: 0.4s;}
+        .sec-reflect { border-color: var(--secondary); animation-delay: 0.5s;}
+
+        h1, h2, h3 { margin-bottom: 1rem; }
+        h2 { font-weight: 800; letter-spacing: -0.5px; }
+        .badge {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .badge-primary { background: rgba(108,99,255,0.2); color: var(--primary); }
+        .badge-info { background: rgba(78,205,196,0.2); color: var(--info); }
+        .badge-success { background: rgba(67,233,123,0.2); color: var(--success); }
+        .badge-warning { background: rgba(255,217,61,0.2); color: var(--warning); }
+
+        /* Typography */
+        p { margin-bottom: 1rem; color: var(--text-muted); }
+        strong { color: var(--text-primary); }
+
+        /* Interactive Puzzle Styles */
+        .puzzle-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.2s;
+        }
+        .btn:hover { background: #5b54d6; transform: scale(1.02); }
+        .btn:active { transform: scale(0.98); }
+        .btn-success { background: var(--success); color: #000; }
+        
+        .wire-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .wire-row {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .value-box {
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-weight: 800;
+            font-size: 1.2rem;
+        }
+
+        .val-negative { color: var(--danger); }
+        .val-positive { color: var(--success); }
+        .val-zero { color: var(--text-muted); }
+
+        .wire-line {
+            flex-grow: 1;
+            height: 4px;
+            background: var(--border-color);
+            position: relative;
+        }
+
+        .relu-slot {
+            width: 80px;
+            height: 50px;
+            border: 2px dashed var(--text-muted);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            user-select: none;
+        }
+
+        .relu-slot:hover {
+            border-color: var(--info);
+            color: var(--info);
+        }
+
+        .relu-slot.active {
+            border-style: solid;
+            border-color: var(--info);
+            background: rgba(78,205,196,0.1);
+            color: var(--info);
+            font-weight: bold;
+        }
+
+        .output-box {
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-weight: 800;
+            font-size: 1.2rem;
+            opacity: 0.3;
+            transition: opacity 0.3s;
+        }
+
+        .output-box.revealed { opacity: 1; }
+
+        .puzzle-status {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 600;
+            display: none;
+        }
+
+        /* Drill Styles */
+        .drill-container {
+            text-align: center;
+            padding: 2rem;
+            background: rgba(0,0,0,0.2);
+            border-radius: 12px;
+        }
+        .drill-number {
+            font-size: 4rem;
+            font-weight: 800;
+            margin-bottom: 2rem;
+            height: 80px;
+        }
+        .drill-controls {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+        }
+        .drill-btn {
+            padding: 1rem 2rem;
+            font-size: 1.1rem;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .btn-clip { background: var(--danger); color: white; }
+        .btn-pass { background: var(--success); color: black; }
+        .drill-score { margin-top: 1rem; color: var(--warning); font-weight: bold;}
+
+        /* Reflect Styles */
+        textarea {
+            width: 100%;
+            height: 100px;
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+            color: var(--text-primary);
+            font-family: inherit;
+            resize: vertical;
+            margin-bottom: 1rem;
+        }
+        textarea:focus { outline: none; border-color: var(--primary); }
+
+        @media (max-width: 600px) {
+            .wire-row { flex-wrap: wrap; justify-content: center; }
+            .wire-line { display: none; }
+            .relu-slot { width: 100%; margin: 0.5rem 0;}
+            .nav-title { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="nav-title">How might LLMs store facts | Deep Learning</div>
+        <div class="nav-links">
+            <a href="../chapter_04/index.html">← Prev</a>
+            <a href="../index.html">Home</a>
+            <a href="../chapter_06/index.html">Next →</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        
+        <!-- HOOK -->
+        <section class="sec-hook">
+            <span class="badge badge-primary">The Problem</span>
+            <h2>Linearity is too blunt.</h2>
+            <p>Imagine a neural network trying to understand names. If it has a feature that activates for <strong>"Michael" + "Jordan"</strong>, because of how linear addition works, it might accidentally trigger for <strong>"Michael" + "Phelps"</strong> or <strong>"Alexis" + "Jordan"</strong>.</p>
+            <p>To understand complex language, the network needs to be able to say: <em>"No. I only care if BOTH specific features are present. Otherwise, ignore it."</em></p>
+            <p>It needs a non-linear gate.</p>
+        </section>
+
+        <!-- TEACH -->
+        <section class="sec-teach">
+            <span class="badge badge-info">The Concept</span>
+            <h2>The ReLU Activation Function</h2>
+            <div id="teach-content">
+                <!-- Markdown content will be injected here -->
+            </div>
+        </section>
+
+        <!-- PLAY -->
+        <section class="sec-play">
+            <span class="badge badge-success">Practice Puzzle</span>
+            <div class="puzzle-header">
+                <div>
+                    <h2>Signal Routing</h2>
+                    <p>Click the dashed slots to install <strong>ReLU Scrubbers</strong>. Your goal is to filter the incoming signals to output exactly: <strong>[0, 0, 0, 1, 2]</strong></p>
+                </div>
+                <button class="btn btn-success" id="btn-run" onclick="runPuzzle()">Run Signals →</button>
+            </div>
+
+            <div class="wire-container" id="puzzle-wires">
+                <!-- Generated by JS -->
+            </div>
+
+            <div id="puzzle-status" class="puzzle-status"></div>
+        </section>
+
+        <!-- DRILL -->
+        <section class="sec-drill">
+            <span class="badge badge-warning">Fluency Drill</span>
+            <h2>Be the ReLU</h2>
+            <p>React instantly. If the number is negative, clip it to 0. If it's positive, pass it through.</p>
+            
+            <div class="drill-container">
+                <div class="drill-number" id="drill-display">Press Start</div>
+                <div class="drill-controls" id="drill-controls" style="display:none;">
+                    <button class="drill-btn btn-clip" onclick="answerDrill('clip')">Clip to 0</button>
+                    <button class="drill-btn btn-pass" onclick="answerDrill('pass')">Pass Through</button>
+                </div>
+                <button class="btn" id="btn-start-drill" onclick="startDrill()">Start Drill</button>
+                <div class="drill-score" id="drill-score"></div>
+            </div>
+        </section>
+
+        <!-- REFLECT -->
+        <section class="sec-reflect">
+            <span class="badge badge-secondary">Reflect & Complete</span>
+            <h2>Connecting the Dots</h2>
+            <p>In your own words, why is an operation that just turns negative numbers to zero so crucial for a language model?</p>
+            <textarea placeholder="Write your thoughts here..."></textarea>
+            <button class="btn" id="btn-complete" onclick="markComplete()">Mark Chapter Complete</button>
+        </section>
+
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@9/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <!-- Markdown Content for Teach Section -->
+    <script type="text/template" id="markdown-source">
+To fix the linearity problem, we pass the data through a simple non-linear function. The most common choice in Deep Learning is the **Rectified Linear Unit**, or **ReLU** for short.
+
+Despite the fancy name, the math is incredibly simple:
+$$ ReLU(x) = \max(0, x) $$
+
+All negative values are mapped to **zero**. All positive values are left **unchanged**.
+
+If a neuron's intermediate value (the dot product) is positive, the ReLU lets it through. We say the neuron is **"active"**.
+If the value is negative or zero, the ReLU clips it to exactly zero. The neuron is **"inactive"**.
+
+By clipping negative combinations, ReLU effectively acts as an **AND gate**, isolating specific combined concepts (like *Michael AND Jordan*) from partial matches.
+    </script>
+
+    <script>
+        // --- Initialization ---
+        document.addEventListener("DOMContentLoaded", () => {
+            // Render Markdown & Math
+            const source = document.getElementById('markdown-source').innerHTML;
+            document.getElementById('teach-content').innerHTML = marked.parse(source);
+            renderMathInElement(document.body, {
+                delimiters: [
+                    {left: "$$", right: "$$", display: true},
+                    {left: "$", right: "$", display: false}
+                ],
+                throwOnError: false
+            });
+
+            // Init Puzzle
+            initPuzzle();
+            
+            // Check completion status
+            if(localStorage.getItem("completed_9-Jl0dxWQs8_ch5")) {
+                document.getElementById("btn-complete").innerText = "Completed ✓";
+                document.getElementById("btn-complete").classList.add("btn-success");
+            }
+        });
+
+        // --- Puzzle Logic ---
+        const puzzleInputs = [-2, -1, 0, 1, 2];
+        const targetOutput = [0, 0, 0, 1, 2];
+        
+        function initPuzzle() {
+            const container = document.getElementById('puzzle-wires');
+            container.innerHTML = '';
+            
+            puzzleInputs.forEach((val, index) => {
+                let colorClass = val < 0 ? 'val-negative' : (val > 0 ? 'val-positive' : 'val-zero');
+                
+                const row = document.createElement('div');
+                row.className = 'wire-row';
+                row.innerHTML = `
+                    <div class="value-box ${colorClass}">${val}</div>
+                    <div class="wire-line"></div>
+                    <div class="relu-slot" id="slot-${index}" onclick="toggleRelu(${index})">+ Add ReLU</div>
+                    <div class="wire-line"></div>
+                    <div class="output-box" id="out-${index}">?</div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function toggleRelu(index) {
+            const slot = document.getElementById(`slot-${index}`);
+            slot.classList.toggle('active');
+            if(slot.classList.contains('active')) {
+                slot.innerHTML = '<b>[ ReLU ]</b>';
+            } else {
+                slot.innerHTML = '+ Add ReLU';
+            }
+            // Reset outputs if changed
+            puzzleInputs.forEach((_, i) => {
+                const outBox = document.getElementById(`out-${i}`);
+                outBox.innerHTML = '?';
+                outBox.classList.remove('revealed');
+            });
+            document.getElementById('puzzle-status').style.display = 'none';
+        }
+
+        function runPuzzle() {
+            let isCorrect = true;
+            
+            puzzleInputs.forEach((inputVal, i) => {
+                const hasRelu = document.getElementById(`slot-${i}`).classList.contains('active');
+                let outputVal = inputVal;
+                
+                if (hasRelu) {
+                    outputVal = Math.max(0, inputVal);
+                }
+                
+                const outBox = document.getElementById(`out-${i}`);
+                outBox.innerHTML = outputVal;
+                outBox.classList.add('revealed');
+                outBox.className = `output-box revealed ${outputVal < 0 ? 'val-negative' : (outputVal > 0 ? 'val-positive' : 'val-zero')}`;
+                
+                if (outputVal !== targetOutput[i]) {
+                    isCorrect = false;
+                }
+            });
+
+            const status = document.getElementById('puzzle-status');
+            status.style.display = 'block';
+            if (isCorrect) {
+                status.style.background = 'rgba(67,233,123,0.2)';
+                status.style.color = 'var(--success)';
+                status.innerHTML = '🎉 Success! You perfectly filtered the signal.';
+            } else {
+                status.style.background = 'rgba(255,107,107,0.2)';
+                status.style.color = 'var(--danger)';
+                status.innerHTML = 'Mismatch! Check your output values against [0, 0, 0, 1, 2].';
+            }
+        }
+
+        // --- Drill Logic ---
+        let drillScore = 0;
+        let drillCount = 0;
+        const maxDrills = 5;
+        let currentDrillNum = 0;
+
+        function startDrill() {
+            drillScore = 0;
+            drillCount = 0;
+            document.getElementById('btn-start-drill').style.display = 'none';
+            document.getElementById('drill-controls').style.display = 'flex';
+            document.getElementById('drill-score').innerText = '';
+            nextDrill();
+        }
+
+        function nextDrill() {
+            if(drillCount >= maxDrills) {
+                endDrill();
+                return;
+            }
+            // Generate number between -5 and 5, excluding 0
+            do {
+                currentDrillNum = Math.floor(Math.random() * 11) - 5;
+            } while(currentDrillNum === 0);
+            
+            const display = document.getElementById('drill-display');
+            display.innerText = currentDrillNum;
+            display.style.color = currentDrillNum < 0 ? 'var(--danger)' : 'var(--success)';
+        }
+
+        function answerDrill(action) {
+            let correct = false;
+            if (currentDrillNum < 0 && action === 'clip') correct = true;
+            if (currentDrillNum > 0 && action === 'pass') correct = true;
+
+            if (correct) {
+                drillScore++;
+            }
+            
+            drillCount++;
+            nextDrill();
+        }
+
+        function endDrill() {
+            document.getElementById('drill-controls').style.display = 'none';
+            document.getElementById('btn-start-drill').style.display = 'inline-block';
+            document.getElementById('btn-start-drill').innerText = 'Play Again';
+            const display = document.getElementById('drill-display');
+            display.style.color = 'var(--text-primary)';
+            display.innerText = `Score: ${drillScore} / ${maxDrills}`;
+            
+            if(drillScore === maxDrills) {
+                document.getElementById('drill-score').innerText = 'Perfect! You are a human ReLU.';
+            } else {
+                document.getElementById('drill-score').innerText = 'Good try. Remember: Negative -> 0, Positive -> Pass.';
+            }
+        }
+
+        // --- Reflect Logic ---
+        function markComplete() {
+            localStorage.setItem("completed_9-Jl0dxWQs8_ch5", "true");
+            const btn = document.getElementById("btn-complete");
+            btn.innerText = "Completed ✓";
+            btn.classList.add("btn-success");
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,459 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Updating Meaning with Values | Deep Learning</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #0F0F1A;
+            --bg-card: #1A1A2E;
+            --bg-card-alt: #16213E;
+            --border-color: rgba(108, 99, 255, 0.2);
+            --text-primary: #E8E8FF;
+            --text-muted: #8888AA;
+            --primary: #6C63FF;
+            --secondary: #FF6584;
+            --success: #43E97B;
+            --warning: #FFD93D;
+            --danger: #FF6B6B;
+            --info: #4ECDC4;
+            --font-main: 'Inter', sans-serif;
+            --transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* Navigation */
+        nav {
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-links a {
+            color: var(--text-primary);
+            text-decoration: none;
+            margin: 0 10px;
+            font-size: 0.9rem;
+            transition: color 0.2s;
+        }
+        .nav-links a:hover { color: var(--primary); }
+        .nav-title { font-weight: 600; font-size: 1rem; color: var(--text-muted); }
+        .nav-title span { color: var(--primary); }
+
+        /* Layout */
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem;
+            flex-grow: 1;
+        }
+
+        header { text-align: center; margin-bottom: 3rem; }
+        h1 { font-size: 2.5rem; margin-bottom: 0.5rem; background: linear-gradient(90deg, var(--primary), var(--info)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .subtitle { color: var(--text-muted); font-size: 1.1rem; }
+
+        /* Progressive Disclosure Steps */
+        .step-container {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .step {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 2rem;
+            opacity: 0.4;
+            transform: translateY(20px);
+            transition: var(--transition);
+            pointer-events: none;
+            display: flex;
+            gap: 1.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .step.active {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+            border-color: var(--primary);
+            box-shadow: 0 10px 30px rgba(108, 99, 255, 0.1);
+        }
+
+        .step.completed {
+            opacity: 0.8;
+            transform: translateY(0);
+            pointer-events: auto;
+            border-color: var(--success);
+        }
+
+        .step-number {
+            background: var(--bg-card-alt);
+            color: var(--primary);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+            border: 2px solid var(--primary);
+        }
+        
+        .step.completed .step-number {
+            background: var(--success);
+            color: var(--bg-main);
+            border-color: var(--success);
+        }
+
+        .step-content { flex-grow: 1; }
+        .step-content h3 { margin-bottom: 1rem; color: var(--text-primary); font-size: 1.4rem; }
+        .step-content p { color: var(--text-muted); margin-bottom: 1rem; }
+
+        /* Buttons */
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        .btn:hover { background: #5a52d6; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(108, 99, 255, 0.3); }
+        .btn:disabled { background: var(--text-muted); cursor: not-allowed; transform: none; box-shadow: none; }
+        
+        .btn-outline { background: transparent; border: 2px solid var(--primary); color: var(--primary); }
+        .btn-outline:hover { background: rgba(108, 99, 255, 0.1); }
+
+        /* Interactive Visualization */
+        .vis-container {
+            background: var(--bg-card-alt);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-top: 1.5rem;
+            position: relative;
+            min-height: 400px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .vis-header { text-align: center; margin-bottom: 2rem; width: 100%; display: flex; justify-content: space-around; }
+        
+        .vector-group { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; z-index: 2; }
+        .vector-label { font-size: 0.9rem; font-weight: 600; }
+        .weight-label { font-size: 0.8rem; color: var(--text-muted); background: rgba(0,0,0,0.5); padding: 2px 6px; border-radius: 4px; }
+        
+        .vector-box {
+            width: 80px;
+            height: 80px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1.5rem;
+            color: white;
+            position: relative;
+            transition: all 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        /* Vector Colors */
+        #v-fluffy { background: linear-gradient(135deg, #ffffff, #dcdcdc); color: #333; }
+        #v-blue { background: linear-gradient(135deg, #4A90E2, #003366); }
+        #v-creature { background: linear-gradient(135deg, #A0A0A0, #606060); }
+        
+        #original-embed { background: linear-gradient(135deg, #888, #444); width: 120px; height: 120px; margin-top: 20px;}
+        #delta-e { background: transparent; border: 2px dashed var(--text-muted); width: 100px; height: 100px; border-radius: 50%; display: flex; align-items: center; justify-content: center; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); opacity: 0; z-index: 1;}
+
+        .mix-area {
+            display: flex;
+            width: 100%;
+            justify-content: space-around;
+            margin-top: 20px;
+            position: relative;
+            min-height: 200px;
+        }
+
+        .final-area { display: flex; flex-direction: column; align-items: center; margin-top: 2rem; z-index: 2;}
+
+        /* Animation States */
+        .animating .vector-box { position: absolute; }
+        .animating #v-fluffy { transform: translate(120px, 150px) scale(0.9); opacity: 0.8;}
+        .animating #v-blue { transform: translate(0px, 150px) scale(0.8); opacity: 0.8; }
+        .animating #v-creature { transform: translate(-120px, 150px) scale(0.2); opacity: 0.5; }
+        
+        .merged #delta-e { opacity: 1; background: linear-gradient(135deg, #8EB8E5, #3A6EA5); border: none; box-shadow: 0 0 30px rgba(74, 144, 226, 0.6); transition: all 1s; }
+        .merged #v-fluffy, .merged #v-blue, .merged #v-creature { opacity: 0; }
+        
+        .updated #delta-e { transform: translate(-50%, 120px) scale(1.2); opacity: 0; }
+        .updated #original-embed { background: linear-gradient(135deg, #8EB8E5, #3A6EA5); box-shadow: 0 0 40px rgba(74, 144, 226, 0.8); border: 2px solid white;}
+
+        /* Quiz */
+        .quiz-container { margin-top: 2rem; }
+        .option {
+            background: var(--bg-card-alt);
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+        }
+        .option:hover { background: rgba(108, 99, 255, 0.1); border-color: var(--primary); }
+        .option.correct { background: rgba(67, 233, 123, 0.1); border-color: var(--success); color: var(--success); }
+        .option.incorrect { background: rgba(255, 107, 107, 0.1); border-color: var(--danger); color: var(--danger); }
+        .feedback { margin-top: 1rem; font-weight: 600; min-height: 1.5rem; }
+
+        /* Summary Card */
+        .summary-card {
+            background: linear-gradient(145deg, var(--bg-card), var(--bg-card-alt));
+            border: 2px solid var(--primary);
+            border-radius: 16px;
+            padding: 3rem;
+            text-align: center;
+            display: none;
+            animation: slideUp 0.6s ease-out forwards;
+        }
+        .summary-card h2 { color: var(--info); margin-bottom: 1.5rem; }
+        .summary-list { text-align: left; margin: 0 auto 2rem auto; max-width: 500px; color: var(--text-muted); }
+        .summary-list li { margin-bottom: 1rem; list-style-position: inside; }
+        .summary-list strong { color: var(--text-primary); }
+
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .step { flex-direction: column; }
+            .vis-header { flex-direction: column; gap: 1rem; }
+            .mix-area { flex-direction: column; align-items: center; gap: 1rem; }
+            .animating #v-fluffy, .animating #v-blue, .animating #v-creature { transform: translate(0, 100px); }
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="nav-title">Deep Learning <span>|</span> Chapter 6/8</div>
+        <div class="nav-links">
+            <a href="../chapter_05/index.html">← Previous</a>
+            <a href="../index.html">Home</a>
+            <a href="../chapter_07/index.html">Next →</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <header>
+            <h1>Updating Meaning with Values</h1>
+            <p class="subtitle">How attention weights are used to build a new context-aware embedding.</p>
+        </header>
+
+        <div class="step-container" id="steps-wrapper">
+            
+            <!-- Step 1 -->
+            <div class="step active" id="step-1">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <h3>The Value Matrix ($W_v$)</h3>
+                    <p>Now that our attention pattern tells us exactly <em>which</em> words are relevant to each other, we need to pass information between them. We don't just pass the raw embeddings. Instead, we use a third learned matrix: the <strong>Value Matrix ($W_v$)</strong>.</p>
+                    <p>When you multiply an original word embedding by $W_v$, you get a <strong>Value Vector</strong>. Think of this vector as answering: <em>"If I am relevant to another word, what specific meaning should I add to it?"</em></p>
+                    <button class="btn" onclick="nextStep(2)">Calculate Values →</button>
+                </div>
+            </div>
+
+            <!-- Step 2 & Interaction -->
+            <div class="step" id="step-2">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <h3>Mixing the Values (Weighted Sum)</h3>
+                    <p>Let's focus on updating the word <strong>"Creature"</strong>. Our attention pattern found that "Fluffy" (90%) and "Blue" (80%) are highly relevant to it, while "Creature" itself retains a little self-relevance (10%).</p>
+                    <p>We multiply each word's Value vector by its corresponding attention weight, and sum them all together. This creates the update vector: <strong>$\Delta E$</strong>.</p>
+                    
+                    <div class="vis-container">
+                        <div class="vis-header">
+                            <div class="vector-group" id="vg-fluffy">
+                                <div class="vector-label">Fluffy Value</div>
+                                <div class="weight-label">Weight: 0.90</div>
+                                <div class="vector-box" id="v-fluffy">V<sub>0</sub></div>
+                            </div>
+                            <div class="vector-group" id="vg-blue">
+                                <div class="vector-label">Blue Value</div>
+                                <div class="weight-label">Weight: 0.80</div>
+                                <div class="vector-box" id="v-blue">V<sub>1</sub></div>
+                            </div>
+                            <div class="vector-group" id="vg-creature">
+                                <div class="vector-label">Creature Value</div>
+                                <div class="weight-label">Weight: 0.10</div>
+                                <div class="vector-box" id="v-creature">V<sub>2</sub></div>
+                            </div>
+                        </div>
+
+                        <div class="mix-area" id="mix-area">
+                            <div id="delta-e">$\Delta E$</div>
+                        </div>
+
+                        <div class="final-area">
+                            <div class="vector-label">Original "Creature" Embedding (E<sub>2</sub>)</div>
+                            <div class="vector-box" id="original-embed">E<sub>2</sub></div>
+                        </div>
+
+                        <div style="margin-top: 2rem; z-index: 10;">
+                            <button class="btn" id="btn-animate" onclick="runVisualization()">Apply Attention Weights</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 3 (Quiz) -->
+            <div class="step" id="step-3">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <h3>Comprehension Check</h3>
+                    <p>Based on the process you just observed, answer the following:</p>
+                    
+                    <div class="quiz-container">
+                        <p><strong>What exactly does the $\Delta E$ (Delta E) vector represent?</strong></p>
+                        <div class="option" onclick="checkAnswer(this, false)">A. The raw embedding of the word before attention is applied.</div>
+                        <div class="option" onclick="checkAnswer(this, true)">B. A weighted sum of Value vectors, representing the context-based change to be added to the original embedding.</div>
+                        <div class="option" onclick="checkAnswer(this, false)">C. The attention pattern itself, showing relationships between tokens.</div>
+                        <div class="feedback" id="quiz-feedback"></div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Summary -->
+        <div class="summary-card" id="summary">
+            <h2>Chapter Complete!</h2>
+            <ul class="summary-list">
+                <li><strong>Value Matrix ($W_v$):</strong> Projects embeddings into Value vectors (the "message" a word sends).</li>
+                <li><strong>Weighted Sum:</strong> Attention weights determine how much of each Value vector is mixed together.</li>
+                <li><strong>The Update ($\Delta E$):</strong> The mixed result is added to the original embedding, creating a refined, context-aware representation.</li>
+            </ul>
+            <button class="btn" onclick="window.location.href='../chapter_07/index.html'">Continue to Multi-Headed Attention →</button>
+        </div>
+
+    </div>
+
+    <script>
+        const COURSE_KEY = "completed_eMlx5fFNoYc_ch6";
+
+        function nextStep(stepNum) {
+            const currentStep = document.getElementById(`step-${stepNum - 1}`);
+            if(currentStep) {
+                currentStep.classList.remove('active');
+                currentStep.classList.add('completed');
+                const btn = currentStep.querySelector('button');
+                if(btn) btn.style.display = 'none';
+            }
+
+            const nextStepEl = document.getElementById(`step-${stepNum}`);
+            if(nextStepEl) {
+                nextStepEl.classList.add('active');
+                nextStepEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        function runVisualization() {
+            const btn = document.getElementById('btn-animate');
+            const vis = document.querySelector('.vis-container');
+            
+            btn.disabled = true;
+            btn.innerText = "Scaling by weights...";
+
+            // Stage 1: Move and scale
+            vis.classList.add('animating');
+
+            setTimeout(() => {
+                btn.innerText = "Summing values...";
+                vis.classList.add('merged');
+                
+                setTimeout(() => {
+                    btn.innerText = "Updating original embedding...";
+                    vis.classList.add('updated');
+                    
+                    setTimeout(() => {
+                        btn.innerText = "Embedding Updated!";
+                        btn.classList.replace('btn', 'btn-outline');
+                        document.getElementById('original-embed').innerHTML = "E<sub>2</sub> + &Delta;E";
+                        setTimeout(() => nextStep(3), 1500);
+                    }, 1200);
+                }, 1500);
+            }, 1500);
+        }
+
+        function checkAnswer(element, isCorrect) {
+            const options = document.querySelectorAll('.option');
+            options.forEach(opt => opt.style.pointerEvents = 'none'); // Disable further clicks
+            
+            const feedback = document.getElementById('quiz-feedback');
+            
+            if (isCorrect) {
+                element.classList.add('correct');
+                feedback.innerText = "Correct! The sum of the weighted Value vectors becomes the update (Delta E) applied to the token.";
+                feedback.style.color = "var(--success)";
+                markComplete();
+            } else {
+                element.classList.add('incorrect');
+                feedback.innerText = "Incorrect. Try refreshing to review the concept.";
+                feedback.style.color = "var(--danger)";
+            }
+        }
+
+        function markComplete() {
+            localStorage.setItem(COURSE_KEY, "true");
+            setTimeout(() => {
+                document.getElementById('step-3').classList.remove('active');
+                document.getElementById('step-3').classList.add('completed');
+                const summary = document.getElementById('summary');
+                summary.style.display = 'block';
+                summary.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 1500);
+        }
+
+        // Initialize
+        window.onload = () => {
+            if(localStorage.getItem(COURSE_KEY) === "true") {
+                // Optional: visual indication that it's already done, but allowing replay.
+                console.log("Chapter already completed previously.");
+            }
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+You are an expert educational content strategist and gamified learning designer.
+
+Your task is to analyze the following video transcript and break it into meaningful topic-based
+chapters. Each chapter covers one distinct concept or skill from the video.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+VIDEO METADATA
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Title    : {title}
+Channel  : {channel}
+Duration : {duration} seconds
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CHAPTER TYPE — PRIMARY INTERACTION STYLE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Each chapter gets one "type" — this is the dominant interactive mechanic used to teach
+that chapter's concept. Pick the best fit from:
+
+{chapter_types}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TRANSCRIPT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+{transcript}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+INSTRUCTIONS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. Identify 6–10 natural topic segments from the transcript
+2. Assign each the most fitting interaction type — use variety across chapters
+3. The first chapter should be introductory/hook-style; the last should be a challenge or reflection
+4. Each chapter's transcript_segment must be GENEROUS — include all relevant source material
+5. Learning objectives must be specific: "will be able to X", not "will understand X"
+6. Interaction hints must be concrete: name the mechanic, describe animations, scoring, feedback
+   ✗ Bad:  "a quiz"
+   ✓ Good: "matching pairs game — connect each term to its definition with a flip animation,
+            30-second speed bonus, wrong answers re-queue at the end"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+OUTPUT FORMAT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Return a JSON array with this exact structure (no markdown, no explanation):
+
+[
+  {
+    "chapter_number": 1,
+    "title": "Chapter title (engaging, specific, max 60 chars)",
+    "type": "Hook",
+    "learning_objective": "By the end of this chapter, the learner will be able to...",
+    "summary": "3–4 sentence summary of what this chapter covers",
+    "transcript_segment": "The verbatim/near-verbatim transcript text relevant to this chapter — be generous",
+    "key_concepts": ["concept1", "concept2", "concept3"],
+    "estimated_duration_minutes": 5,
+    "interaction_hints": "Detailed, specific description of the interactive mechanic for this chapter"
+  }
+]

@@ -1,0 +1,641 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Mystery of LLM Memorization</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    
+    <!-- KaTeX -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    
+    <style>
+        :root {
+            --bg-main: #0F0F1A;
+            --bg-card: #1A1A2E;
+            --bg-card-alt: #16213E;
+            --border-glow: rgba(108,99,255,0.2);
+            --text-main: #E8E8FF;
+            --text-muted: #8888AA;
+            
+            --primary: #6C63FF;
+            --secondary: #FF6584;
+            --success: #43E97B;
+            --warning: #FFD93D;
+            --danger: #FF6B6B;
+            --info: #4ECDC4;
+            
+            --nav-height: 60px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Nav Bar */
+        nav {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            height: var(--nav-height);
+            background: rgba(15, 15, 26, 0.9);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 2rem;
+            z-index: 1000;
+            font-size: 0.9rem;
+        }
+        nav a {
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+        nav a:hover { color: var(--text-main); }
+        .nav-center { font-weight: 600; color: var(--text-main); }
+        .nav-right, .nav-left { display: flex; gap: 1rem; }
+
+        /* KaTeX Overrides */
+        .katex { color: var(--text-main); }
+        .katex-display { overflow-x: auto; padding: 8px 0; }
+
+        /* Typography & Layout */
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: calc(var(--nav-height) + 2rem) 1rem 4rem 1rem;
+        }
+
+        section {
+            margin-bottom: 6rem;
+            position: relative;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeIn 0.8s forwards;
+        }
+        
+        @keyframes fadeIn {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            display: inline-block;
+        }
+
+        h1 { font-size: 3.5rem; line-height: 1.1; margin-bottom: 1.5rem; letter-spacing: -1px; }
+        h2 { font-size: 2rem; margin-bottom: 1rem; font-weight: 600; }
+        p { font-size: 1.1rem; color: var(--text-muted); margin-bottom: 1.5rem; }
+        strong { color: var(--text-main); font-weight: 600; }
+
+        .accent-primary { color: var(--primary); }
+        .accent-info { color: var(--info); }
+        .accent-success { color: var(--success); }
+        .accent-secondary { color: var(--secondary); }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glow);
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px rgba(108,99,255,0.4);
+        }
+        button:disabled {
+            background: #333;
+            color: #666;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* --- HOOK SECTION (Dominant) --- */
+        .hook-section {
+            min-height: 80vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            position: relative;
+        }
+
+        #particles {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            overflow: hidden;
+            pointer-events: none;
+        }
+        .particle {
+            position: absolute;
+            background: var(--primary);
+            border-radius: 50%;
+            opacity: 0.3;
+            animation: float 10s infinite linear;
+        }
+        @keyframes float {
+            0% { transform: translateY(0) scale(1); opacity: 0; }
+            50% { opacity: 0.5; }
+            100% { transform: translateY(-100vh) scale(2); opacity: 0; }
+        }
+
+        .typing-text {
+            display: inline-block;
+            border-right: 3px solid var(--primary);
+            white-space: nowrap;
+            overflow: hidden;
+            animation: typing 3s steps(40, end), blink-caret .75s step-end infinite;
+            max-width: 100%;
+        }
+        @keyframes typing { from { width: 0 } to { width: 100% } }
+        @keyframes blink-caret { from, to { border-color: transparent } 50% { border-color: var(--primary); } }
+
+        /* Curiosity Poll */
+        .poll-container {
+            margin-top: 3rem;
+            width: 100%;
+            max-width: 600px;
+            text-align: left;
+        }
+        .poll-option {
+            background: var(--bg-card-alt);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .poll-option:hover { border-color: var(--primary); }
+        .poll-bar {
+            position: absolute; left: 0; top: 0; height: 100%;
+            background: rgba(108,99,255,0.2);
+            width: 0%;
+            transition: width 1s ease-out;
+            z-index: 0;
+        }
+        .poll-text { position: relative; z-index: 1; }
+        .poll-pct { position: relative; z-index: 1; opacity: 0; font-weight: 600; color: var(--primary); }
+
+        /* --- THE INTERACTION CORE --- */
+        .interaction-stage {
+            border-left: 4px solid var(--info);
+            padding-left: 2rem;
+        }
+
+        .prompt-box {
+            background: #000;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            position: relative;
+            z-index: 2;
+        }
+        .prompt-prefix { color: var(--success); font-weight: 600; }
+        input[type="text"] {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            font-family: 'Inter', monospace;
+            width: 100%;
+            outline: none;
+        }
+        input[type="text"]::placeholder { color: #555; }
+
+        .svg-container {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Glass Box Transformer */
+        .transformer-model {
+            position: relative;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 3rem;
+            text-align: center;
+            min-height: 400px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin-top: -2rem; /* Pull up under prompt */
+            z-index: 0;
+            transition: all 0.5s ease;
+        }
+
+        .internal-blocks {
+            display: flex;
+            gap: 2rem;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.8s ease;
+        }
+        
+        .internal-blocks.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .t-block {
+            width: 150px;
+            height: 150px;
+            background: var(--bg-card);
+            border: 2px solid #333;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .t-block.attention { border-color: rgba(78, 205, 196, 0.3); }
+        
+        .t-block.mlp {
+            cursor: pointer;
+            border-color: rgba(255, 101, 132, 0.3);
+        }
+
+        .t-block.mlp.glowing {
+            border-color: var(--secondary);
+            color: white;
+            box-shadow: 0 0 30px rgba(255, 101, 132, 0.5);
+            animation: pulse-block 1.5s infinite;
+        }
+
+        @keyframes pulse-block {
+            0% { box-shadow: 0 0 15px rgba(255,101,132,0.4); }
+            50% { box-shadow: 0 0 40px rgba(255,101,132,0.8); }
+            100% { box-shadow: 0 0 15px rgba(255,101,132,0.4); }
+        }
+
+        /* Vault Reveal */
+        .vault-reveal {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(15,15,26,0.95);
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+        .vault-reveal.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .vault-content {
+            background: var(--bg-card);
+            border: 2px solid var(--secondary);
+            border-radius: 16px;
+            padding: 4rem;
+            text-align: center;
+            max-width: 600px;
+            transform: scale(0.8);
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 0 100px rgba(255,101,132,0.2);
+        }
+        .vault-reveal.active .vault-content {
+            transform: scale(1);
+        }
+        .fact-display {
+            font-size: 2rem;
+            color: var(--success);
+            margin: 2rem 0;
+            font-weight: 800;
+            letter-spacing: 1px;
+            background: rgba(67, 233, 123, 0.1);
+            padding: 1rem;
+            border-radius: 8px;
+        }
+
+        /* Reflection */
+        .reflect-section { border-left: 4px solid var(--warning); padding-left: 2rem; }
+        textarea {
+            width: 100%;
+            height: 120px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid var(--border-glow);
+            border-radius: 8px;
+            color: white;
+            padding: 1rem;
+            font-family: 'Inter', sans-serif;
+            margin-bottom: 1rem;
+            resize: vertical;
+        }
+
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="nav-left">
+            <a href="../index.html">← Home</a>
+        </div>
+        <div class="nav-center">Deep Learning: Ch 7.1</div>
+        <div class="nav-right">
+            <a href="../chapter_02/index.html">Next →</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        
+        <!-- HOOK SECTION -->
+        <section class="hook-section" style="animation-delay: 0.1s;">
+            <div id="particles"></div>
+            
+            <div class="section-label accent-primary">The Central Mystery</div>
+            <h1 style="min-height: 120px;">
+                <span class="typing-text">"Michael Jordan plays the sport of..."</span>
+            </h1>
+            <p>If you ask an AI to predict what comes next, it confidently says <strong>"basketball"</strong>.<br>Somewhere inside its hundreds of billions of parameters, a specific fact about a specific person is permanently baked in.</p>
+            
+            <div class="poll-container card">
+                <p style="margin-bottom: 1rem; color: white; font-weight: 600;">How do you think an AI like ChatGPT physically stores this fact?</p>
+                <div class="poll-option" onclick="handlePoll(this)">
+                    <div class="poll-bar" data-width="12%"></div>
+                    <span class="poll-text">A. In a giant hidden database table</span>
+                    <span class="poll-pct">12%</span>
+                </div>
+                <div class="poll-option" onclick="handlePoll(this)">
+                    <div class="poll-bar" data-width="68%"></div>
+                    <span class="poll-text">B. Woven into complex mathematical matrices</span>
+                    <span class="poll-pct">68%</span>
+                </div>
+                <div class="poll-option" onclick="handlePoll(this)">
+                    <div class="poll-bar" data-width="15%"></div>
+                    <span class="poll-text">C. It searches the internet in secret</span>
+                    <span class="poll-pct">15%</span>
+                </div>
+                <div class="poll-option" onclick="handlePoll(this)">
+                    <div class="poll-bar" data-width="5%"></div>
+                    <span class="poll-text">D. No one actually knows for sure</span>
+                    <span class="poll-pct">5%</span>
+                </div>
+            </div>
+            
+            <p style="margin-top: 3rem; font-size: 0.9rem;">
+                Last December, researchers from Google DeepMind tackled this exact mystery.<br>Scroll down to retrace their steps.
+            </p>
+        </section>
+
+        <!-- EXPLORE / TEACH / PLAY SECTION (Combined Core Mechanic) -->
+        <section class="interaction-stage" style="animation-delay: 0.3s; position: relative;">
+            <div class="section-label accent-info">The Investigation</div>
+            <h2>Tracing the Knowledge</h2>
+            <p>We know Large Language Models run on the <strong>Transformer architecture</strong>. You've already learned about <em>Attention</em>—the part that moves context around. But facts? They seem to live somewhere else.</p>
+            
+            <p>Type the query below to send it into the model.</p>
+
+            <div style="position: relative;">
+                <!-- SVG layer for animation -->
+                <svg class="svg-container" id="svg-layer">
+                    <path id="data-path" d="M 450 60 L 450 150 C 450 250, 600 200, 600 300" 
+                          fill="none" stroke="var(--secondary)" stroke-width="4" 
+                          stroke-dasharray="1000" stroke-dashoffset="1000" 
+                          style="transition: stroke-dashoffset 2s ease-in-out; filter: drop-shadow(0 0 8px var(--secondary)); opacity: 0;" />
+                </svg>
+
+                <div class="prompt-box">
+                    <span class="prompt-prefix">User ></span>
+                    <input type="text" id="ai-input" placeholder="Type: Michael Jordan plays the sport of" autocomplete="off">
+                    <button id="send-btn" style="display: none; padding: 0.5rem 1rem;">Send to Model</button>
+                </div>
+
+                <div class="transformer-model" id="t-model">
+                    <h3 style="color: rgba(255,255,255,0.3); margin-bottom: 2rem;">Transformer Neural Network</h3>
+                    
+                    <div class="internal-blocks" id="internal-blocks">
+                        <div class="t-block attention">
+                            Attention<br><span style="font-size:0.7rem; font-weight: 300; margin-top:5px;">(Context)</span>
+                        </div>
+                        <div class="t-block mlp" id="mlp-block">
+                            MLP<br><span style="font-size:0.7rem; font-weight: 300; margin-top:5px;">(Multi-Layer Perceptron)</span>
+                        </div>
+                    </div>
+                    
+                    <p id="t-status" style="margin-top: 2rem; color: var(--text-muted); font-size: 0.9rem;">Awaiting input...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- REFLECT SECTION -->
+        <section class="reflect-section card" style="animation-delay: 0.5s;">
+            <div class="section-label accent-warning">Chapter Wrap-up</div>
+            <h2>The Location Identified</h2>
+            <div id="md-content">
+                According to recent partial findings, facts don't live in a database. They seem to reside within the **Multi-Layer Perceptrons (MLPs)**. 
+                
+                The crazy part? The computation inside an MLP is relatively simple compared to Attention. It basically boils down to a pair of matrix multiplications with a simple activation in between:
+            </div>
+            
+            <div style="text-align: center; margin: 1.5rem 0; font-size: 1.5rem;" id="math-formula">
+                $$ MLP(x) = f(x \cdot W_{in}) \cdot W_{out} $$
+            </div>
+
+            <p>How does a simple math formula store the concept of a basketball player? That is exceedingly challenging to interpret.</p>
+
+            <textarea placeholder="Before we look at the math in the next chapter, write down one question you have about how an equation could possibly 'memorize' a word..."></textarea>
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1rem;">
+                <span id="save-status" style="color: var(--success); opacity: 0; font-size: 0.9rem;">✓ Progress Saved</span>
+                <button onclick="markComplete()">Mark Chapter Complete</button>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Vault Overlay -->
+    <div class="vault-reveal" id="vault-overlay">
+        <div class="vault-content">
+            <h2 class="accent-secondary">Memory Vault Unlocked</h2>
+            <p>Deep inside the MLP's weights...</p>
+            <div class="fact-display">
+                "Michael Jordan" <br>↓<br> "Basketball"
+            </div>
+            <p style="color: var(--text-muted); margin-bottom: 2rem;">
+                You found it. But identifying <em>where</em> it is stored is only the beginning. Next, we have to figure out <em>how</em> those matrices actually encode it.
+            </p>
+            <button onclick="closeVault()">Proceed to Chapter 2</button>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@9/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <script>
+        // Setup Particles
+        const particlesContainer = document.getElementById('particles');
+        for(let i=0; i<30; i++) {
+            let p = document.createElement('div');
+            p.className = 'particle';
+            p.style.left = Math.random() * 100 + '%';
+            p.style.top = (Math.random() * 100 + 100) + '%';
+            p.style.width = p.style.height = (Math.random() * 4 + 2) + 'px';
+            p.style.animationDelay = Math.random() * 5 + 's';
+            p.style.animationDuration = (Math.random() * 10 + 5) + 's';
+            particlesContainer.appendChild(p);
+        }
+
+        // Poll Logic
+        let pollAnswered = false;
+        function handlePoll(element) {
+            if(pollAnswered) return;
+            pollAnswered = true;
+            
+            const options = document.querySelectorAll('.poll-option');
+            options.forEach(opt => {
+                const bar = opt.querySelector('.poll-bar');
+                const pct = opt.querySelector('.poll-pct');
+                bar.style.width = bar.getAttribute('data-width');
+                pct.style.opacity = '1';
+                opt.style.borderColor = 'rgba(255,255,255,0.1)'; // reset
+            });
+            element.style.borderColor = 'var(--primary)';
+        }
+
+        // Core Interaction Logic
+        const input = document.getElementById('ai-input');
+        const sendBtn = document.getElementById('send-btn');
+        const internalBlocks = document.getElementById('internal-blocks');
+        const mlpBlock = document.getElementById('mlp-block');
+        const statusText = document.getElementById('t-status');
+        const svgPath = document.getElementById('data-path');
+
+        input.addEventListener('input', (e) => {
+            const val = e.target.value.toLowerCase();
+            // Lenient matching
+            if(val.includes('michael') || val.includes('jordan') || val.length > 15) {
+                sendBtn.style.display = 'block';
+            }
+        });
+
+        sendBtn.addEventListener('click', () => {
+            sendBtn.style.display = 'none';
+            input.disabled = true;
+            statusText.innerText = "Processing tokens...";
+            
+            // Adjust SVG path roughly based on element positions
+            // (Hardcoded here for layout predictability in standard desktop view, 
+            // relying on CSS transition for the visual flair)
+            svgPath.style.opacity = '1';
+            
+            // Trigger line animation
+            setTimeout(() => {
+                svgPath.style.strokeDashoffset = '0';
+                statusText.innerText = "Data entering Transformer layers...";
+                
+                setTimeout(() => {
+                    internalBlocks.classList.add('visible');
+                    statusText.innerText = "Where is the fact retrieved?";
+                    
+                    setTimeout(() => {
+                        mlpBlock.classList.add('glowing');
+                        statusText.innerHTML = "DeepMind research points here.<br><strong style='color:var(--secondary)'>Click the glowing MLP block to look inside.</strong>";
+                    }, 1000);
+
+                }, 1000);
+            }, 100);
+        });
+
+        // Vault Logic
+        const vaultOverlay = document.getElementById('vault-overlay');
+        mlpBlock.addEventListener('click', () => {
+            if(!mlpBlock.classList.contains('glowing')) return;
+            vaultOverlay.classList.add('active');
+        });
+
+        function closeVault() {
+            vaultOverlay.classList.remove('active');
+            // Suggest moving to next section natively
+            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+        }
+
+        // Local Storage & Completion
+        function markComplete() {
+            localStorage.setItem('completed_9-Jl0dxWQs8_ch1', 'true');
+            const status = document.getElementById('save-status');
+            status.style.opacity = '1';
+            setTimeout(() => {
+                window.location.href = '../chapter_02/index.html'; // Teased next chapter
+            }, 1000);
+        }
+
+        // Init external libraries safely
+        document.addEventListener("DOMContentLoaded", function() {
+            // Render Markdown
+            const mdDiv = document.getElementById('md-content');
+            if(mdDiv) mdDiv.innerHTML = marked.parse(mdDiv.innerHTML);
+
+            // Render KaTeX
+            renderMathInElement(document.body, {
+                delimiters: [
+                    {left: "$$", right: "$$", display: true},
+                    {left: "$", right: "$", display: false}
+                ],
+                throwOnError: false
+            });
+        });
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,609 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attention in transformers: The Masking Puzzle</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap');
+
+        :root {
+            --bg-main: #0F0F1A;
+            --bg-card: #1A1A2E;
+            --bg-card-alt: #16213E;
+            --border: rgba(108,99,255,0.2);
+            --text-primary: #E8E8FF;
+            --text-muted: #8888AA;
+            --primary: #6C63FF;
+            --secondary: #FF6584;
+            --success: #43E97B;
+            --warning: #FFD93D;
+            --danger: #FF6B6B;
+            --info: #4ECDC4;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* Navigation */
+        nav {
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+        }
+
+        .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 600;
+            transition: color 0.3s;
+            font-size: 0.9rem;
+        }
+
+        .nav-links a:hover {
+            color: var(--primary);
+        }
+
+        .chapter-info {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            height: fit-content;
+        }
+
+        h1 {
+            color: var(--primary);
+            font-size: 1.8rem;
+            line-height: 1.2;
+        }
+
+        h2 {
+            font-size: 1.2rem;
+            color: var(--info);
+        }
+
+        .stats-panel {
+            background: var(--bg-card-alt);
+            padding: 1rem;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid var(--border);
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .btn {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(108,99,255,0.4);
+        }
+
+        .btn:disabled {
+            background: var(--text-muted);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-hint {
+            background: var(--warning);
+            color: #000;
+        }
+        
+        .btn-hint:hover {
+            box-shadow: 0 4px 12px rgba(255,217,61,0.4);
+        }
+
+        /* Puzzle Area */
+        .puzzle-area {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .instructions {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .toolbox {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            background: var(--bg-card-alt);
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            border: 1px dashed var(--primary);
+        }
+
+        .draggable-mask {
+            background: var(--danger);
+            color: #fff;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            font-weight: 800;
+            font-size: 1.2rem;
+            cursor: grab;
+            user-select: none;
+            box-shadow: 0 4px 10px rgba(255,107,107,0.3);
+        }
+
+        .draggable-mask:active {
+            cursor: grabbing;
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: 80px repeat(4, 1fr);
+            gap: 8px;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .cell {
+            background: var(--bg-card-alt);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 60px;
+            font-weight: 600;
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .cell.header {
+            background: transparent;
+            border: none;
+            color: var(--info);
+            font-size: 0.9rem;
+        }
+
+        .cell.query-header {
+            color: var(--secondary);
+            justify-content: flex-end;
+            padding-right: 10px;
+        }
+
+        .cell.interactive {
+            cursor: pointer;
+        }
+
+        .cell.interactive:hover {
+            border-color: var(--primary);
+            box-shadow: 0 0 10px rgba(108,99,255,0.2);
+        }
+
+        .cell.masked {
+            background: var(--danger);
+            color: #fff;
+            border-color: var(--danger);
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .cell.error {
+            animation: shake 0.4s ease;
+            background: rgba(255,107,107,0.2);
+            border-color: var(--danger);
+        }
+
+        .cell.hint-highlight {
+            animation: pulse 1.5s infinite;
+            border-color: var(--warning);
+            box-shadow: 0 0 15px rgba(255,217,61,0.5);
+        }
+
+        /* Feedback Area */
+        .feedback {
+            margin-top: 1rem;
+            padding: 1.5rem;
+            border-radius: 8px;
+            display: none;
+            animation: slideUp 0.4s ease;
+        }
+
+        .feedback.success {
+            display: block;
+            background: rgba(67, 233, 123, 0.1);
+            border: 1px solid var(--success);
+        }
+
+        .feedback.fail {
+            display: block;
+            background: rgba(255, 107, 107, 0.1);
+            border: 1px solid var(--danger);
+        }
+
+        /* Animations */
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: var(--primary);
+            opacity: 0;
+        }
+
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="nav-links">
+            <a href="../index.html">Home</a>
+            <a href="../chapter_04/index.html">← Previous</a>
+        </div>
+        <div class="chapter-info">Chapter 5 of 8 | The Masking Puzzle</div>
+        <div class="nav-links">
+            <a href="../chapter_06/index.html" id="next-btn-top" style="display: none; color: var(--success);">Next Chapter →</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div>
+                <h1>The Masking Puzzle</h1>
+                <h2>Preventing "Future" Information Leakage</h2>
+            </div>
+            
+            <p>During training, we want the model to predict every next token simultaneously for efficiency. But we have a problem: if earlier tokens can look at later tokens in the attention grid, they are "cheating" by peeking at the answers ahead of them!</p>
+            <p><strong>Goal:</strong> Drag the <code>-∞</code> block (or click) onto the cells where a 'past' Query is trying to attend to a 'future' Key. Setting these to negative infinity ensures their attention weight becomes exactly 0 after applying softmax.</p>
+            
+            <div class="stats-panel">
+                <div class="stat-item">
+                    <span class="stat-value" id="score">0</span>
+                    <span class="stat-label">Score</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value" id="timer">60</span>
+                    <span class="stat-label">Time (s)</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value" id="progress">0/6</span>
+                    <span class="stat-label">Masked</span>
+                </div>
+            </div>
+
+            <button class="btn btn-hint" id="hint-btn">Use Hint (-10 pts) | <span id="hints-left">3</span> left</button>
+
+            <div class="feedback" id="completion-feedback">
+                <h3 style="color: var(--success); margin-bottom: 0.5rem;">Great Job!</h3>
+                <p>You've successfully masked the future tokens! By setting these upper-triangle values to negative infinity, the softmax function will squash them exactly to zero. This keeps the attention weights perfectly normalized while preventing any information leakage.</p>
+                <a href="../chapter_06/index.html" class="btn" style="margin-top: 1rem; width: 100%;">Next Chapter →</a>
+            </div>
+            <div class="feedback" id="fail-feedback">
+                <h3 style="color: var(--danger); margin-bottom: 0.5rem;">Time's Up!</h3>
+                <p>The model peeked at the future! Remember, a token can only attend to itself and tokens before it. Try again!</p>
+                <button class="btn" onclick="location.reload()" style="margin-top: 1rem; width: 100%;">Retry Puzzle</button>
+            </div>
+        </div>
+
+        <!-- Puzzle Area -->
+        <div class="puzzle-area">
+            <div class="instructions">
+                Drag the <strong>-∞</strong> mask into the attention grid to block future keys.<br>
+                <small><em>Hint: The sequence is "I am learning AI".</em></small>
+            </div>
+
+            <div class="toolbox">
+                <div class="draggable-mask" draggable="true" id="mask-tool">-∞</div>
+                <span style="color: var(--text-muted); font-size: 0.9rem;">Drag me, or click directly on the cells!</span>
+            </div>
+
+            <div class="grid-container" id="grid">
+                <!-- Headers -->
+                <div class="cell header"></div>
+                <div class="cell header">K: I</div>
+                <div class="cell header">K: am</div>
+                <div class="cell header">K: learning</div>
+                <div class="cell header">K: AI</div>
+
+                <!-- Row 1 -->
+                <div class="cell header query-header">Q: I</div>
+                <div class="cell interactive" data-r="0" data-c="0">0.8</div>
+                <div class="cell interactive" data-r="0" data-c="1">0.4</div>
+                <div class="cell interactive" data-r="0" data-c="2">0.2</div>
+                <div class="cell interactive" data-r="0" data-c="3">0.1</div>
+
+                <!-- Row 2 -->
+                <div class="cell header query-header">Q: am</div>
+                <div class="cell interactive" data-r="1" data-c="0">0.3</div>
+                <div class="cell interactive" data-r="1" data-c="1">0.7</div>
+                <div class="cell interactive" data-r="1" data-c="2">0.5</div>
+                <div class="cell interactive" data-r="1" data-c="3">0.2</div>
+
+                <!-- Row 3 -->
+                <div class="cell header query-header">Q: learning</div>
+                <div class="cell interactive" data-r="2" data-c="0">0.1</div>
+                <div class="cell interactive" data-r="2" data-c="1">0.2</div>
+                <div class="cell interactive" data-r="2" data-c="2">0.9</div>
+                <div class="cell interactive" data-r="2" data-c="3">0.4</div>
+
+                <!-- Row 4 -->
+                <div class="cell header query-header">Q: AI</div>
+                <div class="cell interactive" data-r="3" data-c="0">0.2</div>
+                <div class="cell interactive" data-r="3" data-c="1">0.1</div>
+                <div class="cell interactive" data-r="3" data-c="2">0.6</div>
+                <div class="cell interactive" data-r="3" data-c="3">0.8</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Puzzle Logic
+        let score = 0;
+        let timeLeft = 60;
+        let maskedCount = 0;
+        let hints = 3;
+        let timerInterval;
+        let isGameOver = false;
+        
+        const totalToMask = 6; // Upper triangle of 4x4 matrix
+        
+        const scoreEl = document.getElementById('score');
+        const timerEl = document.getElementById('timer');
+        const progressEl = document.getElementById('progress');
+        const hintBtn = document.getElementById('hint-btn');
+        const hintsLeftEl = document.getElementById('hints-left');
+        const cells = document.querySelectorAll('.cell.interactive');
+        const maskTool = document.getElementById('mask-tool');
+
+        // Initialize game
+        function init() {
+            timerInterval = setInterval(updateTimer, 1000);
+            
+            // Setup interactions
+            cells.forEach(cell => {
+                // Click interaction
+                cell.addEventListener('click', () => handleCellAction(cell));
+                
+                // Drag and drop interaction
+                cell.addEventListener('dragover', (e) => {
+                    e.preventDefault(); // allow drop
+                });
+                
+                cell.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    if(e.dataTransfer.getData('text/plain') === 'mask') {
+                        handleCellAction(cell);
+                    }
+                });
+            });
+
+            maskTool.addEventListener('dragstart', (e) => {
+                e.dataTransfer.setData('text/plain', 'mask');
+            });
+
+            hintBtn.addEventListener('click', useHint);
+        }
+
+        function updateTimer() {
+            if (isGameOver) return;
+            timeLeft--;
+            timerEl.innerText = timeLeft;
+            if (timeLeft <= 0) {
+                endGame(false);
+            }
+        }
+
+        function handleCellAction(cell) {
+            if (isGameOver || cell.classList.contains('masked')) return;
+            
+            cell.classList.remove('hint-highlight');
+
+            const r = parseInt(cell.getAttribute('data-r'));
+            const c = parseInt(cell.getAttribute('data-c'));
+
+            // Future token if column (Key) > row (Query)
+            if (c > r) {
+                // Correct!
+                cell.classList.add('masked');
+                cell.innerText = '-∞';
+                score += 10;
+                maskedCount++;
+                progressEl.innerText = `${maskedCount}/${totalToMask}`;
+                updateScore();
+                
+                if (maskedCount === totalToMask) {
+                    endGame(true);
+                }
+            } else {
+                // Wrong!
+                cell.classList.add('error');
+                score = Math.max(0, score - 5);
+                updateScore();
+                setTimeout(() => cell.classList.remove('error'), 400);
+            }
+        }
+
+        function updateScore() {
+            scoreEl.innerText = score;
+        }
+
+        function useHint() {
+            if (isGameOver || hints <= 0 || score < 10) return;
+            
+            let found = false;
+            for (let i = 0; i < cells.length; i++) {
+                const cell = cells[i];
+                const r = parseInt(cell.getAttribute('data-r'));
+                const c = parseInt(cell.getAttribute('data-c'));
+                if (c > r && !cell.classList.contains('masked')) {
+                    cell.classList.add('hint-highlight');
+                    found = true;
+                    break;
+                }
+            }
+
+            if (found) {
+                hints--;
+                score -= 10;
+                hintsLeftEl.innerText = hints;
+                updateScore();
+                if (hints === 0 || score < 10) {
+                    hintBtn.disabled = true;
+                }
+            }
+        }
+
+        function endGame(won) {
+            isGameOver = true;
+            clearInterval(timerInterval);
+            hintBtn.disabled = true;
+            maskTool.setAttribute('draggable', 'false');
+            maskTool.style.opacity = '0.5';
+
+            if (won) {
+                document.getElementById('completion-feedback').classList.add('success');
+                document.getElementById('next-btn-top').style.display = 'inline-block';
+                localStorage.setItem("completed_eMlx5fFNoYc_ch5", "true");
+                fireConfetti();
+            } else {
+                document.getElementById('fail-feedback').classList.add('fail');
+            }
+        }
+
+        function fireConfetti() {
+            for (let i = 0; i < 50; i++) {
+                const conf = document.createElement('div');
+                conf.classList.add('confetti');
+                conf.style.left = Math.random() * 100 + 'vw';
+                conf.style.top = -10 + 'px';
+                conf.style.backgroundColor = ['#6C63FF', '#FF6584', '#43E97B', '#FFD93D'][Math.floor(Math.random()*4)];
+                document.body.appendChild(conf);
+
+                const duration = Math.random() * 2 + 2;
+                conf.animate([
+                    { transform: 'translate3d(0,0,0) rotate(0deg)', opacity: 1 },
+                    { transform: `translate3d(${Math.random()*200 - 100}px, 100vh, 0) rotate(${Math.random()*360}deg)`, opacity: 0 }
+                ], {
+                    duration: duration * 1000,
+                    easing: 'cubic-bezier(.37,0,.63,1)',
+                    fill: 'forwards'
+                });
+
+                setTimeout(() => conf.remove(), duration * 1000);
+            }
+        }
+
+        // Start game
+        init();
+
+    </script>
+</body>
+</html>

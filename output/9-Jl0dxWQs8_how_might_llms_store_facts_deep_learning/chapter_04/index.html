@@ -1,0 +1,569 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Up Projection: Probing for Features</title>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    
+    <!-- KaTeX -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #0F0F1A;
+            --card-bg: #1A1A2E;
+            --card-bg-alt: #16213E;
+            --border: rgba(108, 99, 255, 0.2);
+            --text-primary: #E8E8FF;
+            --text-muted: #8888AA;
+            --primary: #6C63FF;
+            --secondary: #FF6584;
+            --success: #43E97B;
+            --warning: #FFD93D;
+            --danger: #FF6B6B;
+            --info: #4ECDC4;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* KaTeX Overrides */
+        .katex { color: #E8E8FF; }
+        .katex-display { overflow-x: auto; padding: 8px 0; }
+
+        /* Typography */
+        h1, h2, h3 { font-weight: 800; line-height: 1.2; margin-bottom: 1rem; }
+        h1 { font-size: 2.5rem; text-align: center; margin-top: 2rem; color: var(--primary); }
+        h2 { font-size: 1.8rem; }
+        p { margin-bottom: 1rem; }
+
+        /* Navigation */
+        nav {
+            background-color: var(--card-bg-alt);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        nav a { color: var(--text-muted); text-decoration: none; font-weight: 600; transition: color 0.3s;}
+        nav a:hover { color: var(--primary); }
+        .nav-center { color: var(--text-muted); font-size: 0.9rem; }
+
+        /* Layout */
+        .container { max-width: 900px; margin: 0 auto; padding: 2rem; }
+        
+        .section-card {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            position: relative;
+            overflow: hidden;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeIn 0.6s forwards;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Accent Borders */
+        .card-primary { border-left: 4px solid var(--primary); }
+        .card-info { border-left: 4px solid var(--info); animation-delay: 0.1s; }
+        .card-success { border-left: 4px solid var(--success); animation-delay: 0.2s; }
+        .card-warning { border-left: 4px solid var(--warning); animation-delay: 0.3s; }
+        .card-secondary { border-left: 4px solid var(--secondary); animation-delay: 0.4s; }
+
+        /* Builder Interactive Element */
+        .builder-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+            margin-top: 2rem;
+            background: var(--card-bg-alt);
+            padding: 1.5rem;
+            border-radius: 8px;
+        }
+
+        @media(min-width: 768px) {
+            .builder-container { grid-template-columns: 250px 1fr; }
+        }
+
+        .inventory {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            padding-right: 1rem;
+            border-right: 1px dashed var(--text-muted);
+        }
+
+        .feature-block {
+            background: rgba(255,255,255,0.05);
+            border: 2px solid var(--text-muted);
+            border-radius: 8px;
+            padding: 0.8rem;
+            text-align: center;
+            cursor: grab;
+            user-select: none;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        .feature-block:active { cursor: grabbing; transform: scale(0.95); }
+        .feature-block[data-type="M"] { border-color: var(--info); color: var(--info); }
+        .feature-block[data-type="J"] { border-color: var(--secondary); color: var(--secondary); }
+        .feature-block.used { opacity: 0.3; pointer-events: none; }
+
+        .matrix-row-builder {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .drop-zone {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            min-height: 60px;
+            background: rgba(0,0,0,0.3);
+            border: 2px dashed var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+            transition: border-color 0.3s;
+        }
+        .drop-zone.dragover { border-color: var(--success); background: rgba(67, 233, 123, 0.1); }
+        
+        .placed-item {
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+        .placed-M { background: rgba(78, 205, 196, 0.2); border: 1px solid var(--info); color: var(--info); }
+        .placed-J { background: rgba(255, 101, 132, 0.2); border: 1px solid var(--secondary); color: var(--secondary); }
+
+        .control-panel {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            background: rgba(0,0,0,0.2);
+            padding: 1rem;
+            border-radius: 8px;
+        }
+        
+        input[type=range] {
+            flex-grow: 1;
+            accent-color: var(--primary);
+        }
+        .bias-value { font-weight: bold; color: var(--warning); min-width: 40px; text-align: right; }
+
+        /* Simulation Pipeline */
+        .pipeline {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: #000;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            text-align: center;
+            position: relative;
+        }
+
+        .stream-vector {
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            background: var(--card-bg);
+            border: 1px solid var(--text-muted);
+            border-radius: 20px;
+            font-weight: bold;
+            margin-bottom: 1rem;
+            transition: all 0.3s;
+        }
+
+        .math-display {
+            font-size: 1.2rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        
+        .score-box {
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            font-weight: bold;
+            background: #222;
+        }
+        .score-success { background: rgba(67, 233, 123, 0.2); color: var(--success); border: 1px solid var(--success); }
+        .score-fail { color: var(--text-muted); }
+
+        .success-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 15, 26, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 8px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s;
+        }
+        .success-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        /* Buttons & Forms */
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s, transform 0.1s;
+        }
+        button:hover { background-color: #574bfa; }
+        button:active { transform: scale(0.98); }
+        button:disabled { background-color: #444; color: #888; cursor: not-allowed; }
+
+        textarea {
+            width: 100%;
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 1rem;
+            border-radius: 8px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 100px;
+            margin-bottom: 1rem;
+        }
+        textarea:focus { outline: none; border-color: var(--primary); }
+
+        .hidden { display: none !important; }
+
+        .markdown-body { font-size: 1rem; }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <a href="../chapter_03/index.html">← Prev: Defining Facts</a>
+        <div class="nav-center">Deep Learning | Chapter 4 of 8</div>
+        <a href="../chapter_05/index.html">Next: Non-linearity →</a>
+    </nav>
+
+    <div class="container">
+        <h1>The Up Projection: Probing for Features</h1>
+
+        <!-- HOOK -->
+        <div class="section-card card-primary">
+            <h2>The Interrogation Room</h2>
+            <div class="markdown-body" id="md-hook">
+Imagine thousands of tiny detectives. An embedding vector walks into a multilayer perceptron (MLP). Suddenly, it is multiplied by a massive matrix called $W_{up}$. 
+
+Think of every single row in this matrix as a **detective asking a specific question** about the features inside that vector.
+            </div>
+        </div>
+
+        <!-- TEACH -->
+        <div class="section-card card-info">
+            <h2>Combining Questions</h2>
+            <div class="markdown-body" id="md-teach">
+If a row acts as a direction in space, taking the **dot product** of that row with the embedding $E$ gives us a score of how much $E$ aligns with that direction.
+
+But what if a single row looks for a *combination* of features? 
+Suppose a row is designed to detect the direction for "Michael" ($M$) plus "Jordan" ($J$).
+
+$$ \text{Row} = M + J $$
+$$ \text{Output} = (M + J) \cdot E = (M \cdot E) + (J \cdot E) $$
+
+If the vector encodes *both*, the score is roughly $1 + 1 = 2$. If it only encodes one, the score is $1$. 
+But we usually want a switch that flips **ON** (positive) only if the *entire* combination is present, and stays **OFF** (zero or negative) otherwise. 
+
+Enter: **The Bias Vector ($b_{up}$)**.
+            </div>
+        </div>
+
+        <!-- PLAY (Dominant Mechanic) -->
+        <div class="section-card card-success">
+            <h2>Build the Feature Probe</h2>
+            <p><strong>Goal:</strong> Create a row that outputs exactly <code>1</code> ONLY when "Michael Jordan" passes through, and outputs <code>0</code> or less for partial matches. Drag features into the row and adjust the bias.</p>
+            
+            <div class="builder-container">
+                <div class="inventory">
+                    <h3>Features</h3>
+                    <div class="feature-block" draggable="true" data-type="M" id="block-M">"Michael" (M)</div>
+                    <div class="feature-block" draggable="true" data-type="J" id="block-J">"Jordan" (J)</div>
+                </div>
+
+                <div class="matrix-row-builder">
+                    <div>
+                        <label>Row Configuration ($W_{up}$):</label>
+                        <div class="drop-zone" id="drop-zone">
+                            <span style="color:var(--text-muted); pointer-events:none;">Drag features here...</span>
+                        </div>
+                    </div>
+
+                    <div class="control-panel">
+                        <label>Row Bias ($b_{up}$):</label>
+                        <input type="range" id="bias-slider" min="-2" max="1" value="0" step="1">
+                        <div class="bias-value" id="bias-display">0</div>
+                    </div>
+
+                    <!-- Pipeline Simulation -->
+                    <div class="pipeline">
+                        <div class="stream-vector" id="current-vector">Waiting...</div>
+                        
+                        <div class="math-display">
+                            <span id="math-dot">(Dot Product Score: 0)</span>
+                            <span>+</span>
+                            <span id="math-bias" style="color:var(--warning)">0</span>
+                            <span>=</span>
+                            <div class="score-box score-fail" id="math-total">0</div>
+                        </div>
+
+                        <div class="success-overlay" id="success-overlay">
+                            <h3 style="color: var(--success); margin-bottom: 1rem;">Circuit Connected!</h3>
+                            <p>You created a perfect filter for "Michael Jordan".</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- EXPLAIN / APPLY -->
+        <div class="section-card card-warning hidden" id="explain-section">
+            <h2>Explain It Back</h2>
+            <p>You've seen how it works. Now, in your own words, why did we need to set the bias to a negative number to correctly identify "Michael Jordan"?</p>
+            <textarea id="explanation-text" placeholder="Type your explanation here..."></textarea>
+            <button id="check-explain-btn">Submit Explanation</button>
+            <div id="explain-feedback" style="margin-top: 1rem; padding: 1rem; border-radius: 8px; background: rgba(0,0,0,0.2); display: none;"></div>
+        </div>
+
+        <!-- REFLECT -->
+        <div class="section-card card-secondary hidden" id="reflect-section">
+            <h2>Chapter Complete</h2>
+            <div class="markdown-body" id="md-reflect">
+The $W_{up}$ matrix expands our vector into a much higher dimension (asking nearly 50,000 parallel questions in models like GPT-3!). By using a combination of feature dot products and learned **bias** offsets, the network creates precise filters that only activate when specific concepts co-occur.
+            </div>
+            <div style="margin-top: 2rem; text-align: center;">
+                <button id="complete-btn" style="background-color: var(--success);">Mark Complete & Continue</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@9/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <script>
+        // --- Initialize Markdown and KaTeX ---
+        document.querySelectorAll('.markdown-body').forEach(el => {
+            el.innerHTML = marked.parse(el.innerHTML);
+        });
+
+        renderMathInElement(document.body, {
+            delimiters: [
+                {left: "$$", right: "$$", display: true},
+                {left: "$", right: "$", display: false}
+            ],
+            throwOnError: false
+        });
+
+        // --- Core Logic: Circuit Builder ---
+        const dropZone = document.getElementById('drop-zone');
+        const blocks = document.querySelectorAll('.feature-block');
+        const biasSlider = document.getElementById('bias-slider');
+        const biasDisplay = document.getElementById('bias-display');
+        
+        const elCurrentVector = document.getElementById('current-vector');
+        const elMathDot = document.getElementById('math-dot');
+        const elMathBias = document.getElementById('math-bias');
+        const elMathTotal = document.getElementById('math-total');
+        const successOverlay = document.getElementById('success-overlay');
+
+        let rowState = { hasM: false, hasJ: false, bias: 0 };
+        let pipelineInterval;
+        let isSolved = false;
+
+        const vectors = [
+            { name: "Alexis Jordan", m: 0, j: 1 },
+            { name: "Michael Phelps", m: 1, j: 0 },
+            { name: "Michael Jordan", m: 1, j: 1 }
+        ];
+        let vectorIdx = 0;
+
+        // Drag and Drop implementation
+        blocks.forEach(block => {
+            block.addEventListener('dragstart', (e) => {
+                e.dataTransfer.setData('text/plain', block.dataset.type);
+            });
+            // Fallback for click (mobile friendly)
+            block.addEventListener('click', () => {
+                if(!block.classList.contains('used')) addFeatureToRow(block.dataset.type);
+            });
+        });
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            const type = e.dataTransfer.getData('text/plain');
+            addFeatureToRow(type);
+        });
+
+        function addFeatureToRow(type) {
+            if (type === 'M' && !rowState.hasM) rowState.hasM = true;
+            else if (type === 'J' && !rowState.hasJ) rowState.hasJ = true;
+            else return; // Already has it
+
+            document.getElementById(`block-${type}`).classList.add('used');
+            
+            // Clear placeholder text
+            if (dropZone.querySelector('span')) dropZone.innerHTML = '';
+            
+            const el = document.createElement('div');
+            el.className = `placed-item placed-${type}`;
+            el.innerText = type === 'M' ? 'M' : 'J';
+            
+            // Simple visual math insert
+            if(dropZone.children.length > 0) {
+                const plus = document.createElement('div');
+                plus.innerText = '+';
+                dropZone.appendChild(plus);
+            }
+            dropZone.appendChild(el);
+        }
+
+        // Bias Slider
+        biasSlider.addEventListener('input', (e) => {
+            rowState.bias = parseInt(e.target.value);
+            biasDisplay.innerText = rowState.bias;
+            elMathBias.innerText = rowState.bias;
+        });
+
+        // Simulation Loop
+        function runPipeline() {
+            if(isSolved) return;
+
+            const vec = vectors[vectorIdx];
+            
+            // UI Update: Incoming vector
+            elCurrentVector.innerText = `[ ${vec.name} ]`;
+            elCurrentVector.style.borderColor = (vec.m && vec.j) ? 'var(--info)' : 'var(--text-muted)';
+
+            // Math
+            let dotScore = 0;
+            if(rowState.hasM) dotScore += vec.m;
+            if(rowState.hasJ) dotScore += vec.j;
+            
+            let total = dotScore + rowState.bias;
+
+            // UI Update: Math
+            elMathDot.innerText = `(Dot: ${dotScore})`;
+            elMathTotal.innerText = total;
+
+            if (total === 1) {
+                elMathTotal.className = 'score-box score-success';
+            } else {
+                elMathTotal.className = 'score-box score-fail';
+            }
+
+            // Check Win Condition
+            // Win: Has M, Has J, Bias is -1. Vector is MJ -> Output is 1. Vector is not MJ -> Output <= 0.
+            if (rowState.hasM && rowState.hasJ && rowState.bias === -1) {
+                if (vec.name === "Michael Jordan" && total === 1) {
+                    // Check previous states to ensure it actually filtered the others.
+                    // Based on logic, if bias is -1, dot for others is max 1. 1 + (-1) = 0.
+                    isSolved = true;
+                    clearInterval(pipelineInterval);
+                    setTimeout(() => {
+                        successOverlay.classList.add('active');
+                        document.getElementById('explain-section').classList.remove('hidden');
+                        document.getElementById('explain-section').scrollIntoView({behavior: 'smooth', block: 'start'});
+                    }, 500);
+                }
+            }
+
+            vectorIdx = (vectorIdx + 1) % vectors.length;
+        }
+
+        pipelineInterval = setInterval(runPipeline, 1500);
+        runPipeline(); // Initial call
+
+        // --- Explain Logic ---
+        const explainBtn = document.getElementById('check-explain-btn');
+        const explainText = document.getElementById('explanation-text');
+        const explainFeedback = document.getElementById('explain-feedback');
+
+        explainBtn.addEventListener('click', () => {
+            const text = explainText.value.toLowerCase();
+            const keywords = ['bias', 'negative', 'offset', 'threshold', 'filter', 'zero', 'partial'];
+            let matched = keywords.filter(k => text.includes(k));
+
+            explainFeedback.style.display = 'block';
+            if (text.length < 20) {
+                explainFeedback.innerHTML = `<span style="color:var(--danger)">Please write a bit more to explain your reasoning.</span>`;
+                return;
+            }
+
+            if (matched.length >= 2) {
+                explainFeedback.innerHTML = `<span style="color:var(--success)"><strong>Great explanation!</strong> You understood that the bias acts as a negative threshold (offset), pushing partial matches down to zero or less, allowing only the full combination to pass.</span>`;
+                document.getElementById('reflect-section').classList.remove('hidden');
+                explainBtn.disabled = true;
+            } else {
+                explainFeedback.innerHTML = `<span style="color:var(--warning)">You're on the right track, but try to use terms like <strong>offset</strong> or <strong>threshold</strong> to describe how it filters out partial matches.</span>`;
+            }
+        });
+
+        // --- Completion Logic ---
+        const completeBtn = document.getElementById('complete-btn');
+        completeBtn.addEventListener('click', () => {
+            localStorage.setItem('completed_9-Jl0dxWQs8_ch4', 'true');
+            completeBtn.innerText = "✓ Chapter Completed";
+            completeBtn.style.backgroundColor = "var(--card-bg-alt)";
+            completeBtn.style.color = "var(--text-muted)";
+            completeBtn.disabled = true;
+            setTimeout(() => {
+                window.location.href = '../chapter_05/index.html';
+            }, 1000);
+        });
+
+    </script>
+</body>
+</html>

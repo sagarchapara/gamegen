@@ -1,0 +1,124 @@
+{
+  "course_id": "eMlx5fFNoYc",
+  "title": "Attention in transformers, step-by-step | Deep Learning Chapter 6",
+  "channel": "3Blue1Brown",
+  "thumbnail": "https://i.ytimg.com/vi/eMlx5fFNoYc/maxresdefault.jpg",
+  "video_id": "eMlx5fFNoYc",
+  "total_chapters": 8,
+  "total_minutes": 27,
+  "chapters": [
+    {
+      "chapter_number": 1,
+      "title": "The Magic of Contextual Meaning",
+      "type": "Hook",
+      "learning_objective": "By the end of this chapter, the learner will be able to explain the primary goal of the attention mechanism: transforming static word embeddings into context-aware representations.",
+      "key_concepts": [
+        "Transformers",
+        "Tokens",
+        "Embeddings",
+        "Semantic meaning in vector space",
+        "Contextual meaning"
+      ],
+      "estimated_duration_minutes": 2,
+      "html_path": "chapter_01/index.html"
+    },
+    {
+      "chapter_number": 2,
+      "title": "Uncovering the Meaning of 'Mole'",
+      "type": "Explore",
+      "learning_objective": "By the end of this chapter, the learner will be able to demonstrate how a single word can have vastly different vector representations depending on its surrounding text.",
+      "key_concepts": [
+        "Polysemy",
+        "Context-dependent vectors",
+        "Information transfer between embeddings"
+      ],
+      "estimated_duration_minutes": 3,
+      "html_path": "chapter_02/index.html"
+    },
+    {
+      "chapter_number": 3,
+      "title": "Asking the Right Questions (Queries)",
+      "type": "Guided Concept",
+      "learning_objective": "By the end of this chapter, the learner will be able to define the Query matrix and describe how it maps a token's embedding into a space designed to 'ask' for contextual information.",
+      "key_concepts": [
+        "Positional encoding",
+        "Matrix-vector products",
+        "Query matrix (Wq)",
+        "Query vectors"
+      ],
+      "estimated_duration_minutes": 4,
+      "html_path": "chapter_03/index.html"
+    },
+    {
+      "chapter_number": 4,
+      "title": "Matching Keys to Queries",
+      "type": "Build / Explain",
+      "learning_objective": "By the end of this chapter, the learner will be able to construct an attention pattern grid by calculating dot products between Query and Key vectors and applying a softmax function.",
+      "key_concepts": [
+        "Key matrix (Wk)",
+        "Dot product (relevance score)",
+        "Softmax normalization",
+        "Attention pattern grid"
+      ],
+      "estimated_duration_minutes": 4,
+      "html_path": "chapter_04/index.html"
+    },
+    {
+      "chapter_number": 5,
+      "title": "The Masking Puzzle",
+      "type": "Practice Puzzle",
+      "learning_objective": "By the end of this chapter, the learner will be able to apply masking to an attention grid to prevent 'future' tokens from influencing the context of 'past' tokens during training.",
+      "key_concepts": [
+        "Scaling by square root of dimension",
+        "Parallel training efficiency",
+        "Information leakage (cheating)",
+        "Masking with negative infinity"
+      ],
+      "estimated_duration_minutes": 3,
+      "html_path": "chapter_05/index.html"
+    },
+    {
+      "chapter_number": 6,
+      "title": "Updating Meaning with Values",
+      "type": "Guided Concept",
+      "learning_objective": "By the end of this chapter, the learner will be able to compute the final embedding update by calculating a weighted sum of Value vectors using the attention pattern.",
+      "key_concepts": [
+        "Value matrix (Wv)",
+        "Value vectors",
+        "Weighted sum",
+        "Embedding update (Delta E)"
+      ],
+      "estimated_duration_minutes": 4,
+      "html_path": "chapter_06/index.html"
+    },
+    {
+      "chapter_number": 7,
+      "title": "Multi-Headed Attention in Action",
+      "type": "Simulation",
+      "learning_objective": "By the end of this chapter, the learner will be able to simulate multi-headed attention by recognizing how multiple parallel attention heads extract different types of contextual relationships simultaneously.",
+      "key_concepts": [
+        "Multi-headed attention",
+        "Parallel computation",
+        "Feature extraction variety",
+        "Summing parallel updates"
+      ],
+      "estimated_duration_minutes": 4,
+      "html_path": "chapter_07/index.html"
+    },
+    {
+      "chapter_number": 8,
+      "title": "The Big Picture of Transformers",
+      "type": "Reflection",
+      "learning_objective": "By the end of this chapter, the learner will be able to synthesize the role of attention blocks within the larger architecture and scale of modern large language models.",
+      "key_concepts": [
+        "Network depth and layers",
+        "Multi-layer perceptrons (MLPs)",
+        "High-level abstraction",
+        "Parameter scale",
+        "Parallelization (GPUs)"
+      ],
+      "estimated_duration_minutes": 3,
+      "html_path": "chapter_08/index.html"
+    }
+  ]
+}

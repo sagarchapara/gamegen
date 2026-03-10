@@ -1,0 +1,525 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chapter 8: Superposition & High-Dimensional Geometry</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    
+    <style>
+        :root {
+            --bg-base: #0F0F1A;
+            --bg-card: #1A1A2E;
+            --bg-card-alt: #16213E;
+            --border-subtle: rgba(108, 99, 255, 0.2);
+            --text-main: #E8E8FF;
+            --text-muted: #8888AA;
+            --primary: #6C63FF;
+            --secondary: #FF6584;
+            --success: #43E97B;
+            --warning: #FFD93D;
+            --danger: #FF6B6B;
+            --info: #4ECDC4;
+            --font-main: 'Inter', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Nav */
+        nav {
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .nav-title { font-weight: 600; color: var(--text-main); font-size: 0.9rem; }
+        .nav-links a { color: var(--text-muted); text-decoration: none; margin-left: 1.5rem; font-size: 0.9rem; transition: color 0.3s; }
+        .nav-links a:hover { color: var(--primary); }
+
+        /* Container */
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Sections */
+        section {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 3rem;
+            border-left: 4px solid var(--primary);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeIn 0.6s forwards;
+        }
+        
+        @keyframes fadeIn {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        section:nth-child(2) { border-left-color: var(--info); animation-delay: 0.2s; }
+        section:nth-child(3) { border-left-color: var(--success); animation-delay: 0.4s; }
+        section:nth-child(4) { border-left-color: var(--secondary); animation-delay: 0.6s; }
+
+        h1, h2, h3 { margin-bottom: 1rem; }
+        h1 { font-size: 2.2rem; background: linear-gradient(to right, var(--primary), var(--info)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        p { margin-bottom: 1.5rem; color: var(--text-muted); }
+
+        /* KaTeX Overrides */
+        .katex { color: #E8E8FF; }
+        .katex-display { overflow-x: auto; padding: 8px 0; }
+
+        /* Visualizer */
+        .visualizer-container {
+            background: var(--bg-card-alt);
+            border-radius: 8px;
+            padding: 2rem;
+            text-align: center;
+            border: 1px solid var(--border-subtle);
+        }
+        #vectorCanvas {
+            width: 100%;
+            max-width: 400px;
+            height: 400px;
+            background: radial-gradient(circle at center, #1a1a2e 0%, #0f0f1a 100%);
+            border-radius: 50%;
+            margin: 1rem auto;
+            display: block;
+            box-shadow: 0 0 40px rgba(78, 205, 196, 0.1);
+        }
+        .slider-container {
+            margin-top: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+        }
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 80%;
+            max-width: 400px;
+            background: var(--border-subtle);
+            height: 6px;
+            border-radius: 3px;
+            outline: none;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--info);
+            cursor: pointer;
+            box-shadow: 0 0 10px var(--info);
+        }
+        .stats-panel {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-top: 1rem;
+        }
+        .stat-box {
+            background: rgba(0,0,0,0.3);
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            min-width: 150px;
+        }
+        .stat-value { font-size: 1.5rem; font-weight: 800; color: var(--info); }
+        .stat-label { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;}
+
+        /* Mad-libs */
+        .mad-libs {
+            font-size: 1.2rem;
+            line-height: 2.2;
+            color: var(--text-main);
+            background: var(--bg-card-alt);
+            padding: 2rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-subtle);
+        }
+        .blank {
+            display: inline-block;
+            width: 200px;
+            height: 36px;
+            border-bottom: 2px dashed var(--text-muted);
+            margin: 0 8px;
+            vertical-align: middle;
+            text-align: center;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--success);
+            cursor: pointer;
+            transition: all 0.3s;
+            background: rgba(255,255,255,0.05);
+            border-radius: 4px 4px 0 0;
+            padding-top: 4px;
+        }
+        .blank.filled { border-bottom: 2px solid var(--success); background: rgba(67, 233, 123, 0.1); }
+        .blank.active { background: rgba(255, 255, 255, 0.1); border-color: var(--success); }
+        
+        .word-bank {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-top: 2rem;
+            justify-content: center;
+        }
+        .word {
+            background: var(--bg-card);
+            border: 1px solid var(--success);
+            color: var(--text-main);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            cursor: pointer;
+            user-select: none;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .word:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(67, 233, 123, 0.2); }
+        .word.used { opacity: 0.3; pointer-events: none; }
+
+        /* Reflection */
+        .journey-timeline {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 2rem;
+            position: relative;
+        }
+        .journey-timeline::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--border-subtle);
+            z-index: 0;
+        }
+        .timeline-dot {
+            width: 20px;
+            height: 20px;
+            background: var(--bg-card);
+            border: 2px solid var(--border-subtle);
+            border-radius: 50%;
+            z-index: 1;
+        }
+        .timeline-dot.completed { background: var(--secondary); border-color: var(--secondary); box-shadow: 0 0 10px var(--secondary);}
+        
+        textarea {
+            width: 100%;
+            height: 150px;
+            background: var(--bg-base);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-main);
+            padding: 1rem;
+            border-radius: 8px;
+            font-family: var(--font-main);
+            font-size: 1rem;
+            resize: vertical;
+            margin-bottom: 1rem;
+        }
+        textarea:focus { outline: none; border-color: var(--secondary); }
+        
+        button {
+            background: var(--secondary);
+            color: white;
+            border: none;
+            padding: 0.8rem 2rem;
+            border-radius: 25px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.3s, transform 0.2s;
+            display: block;
+            margin: 0 auto;
+        }
+        button:hover { opacity: 0.9; transform: scale(1.05); }
+        button:disabled { background: var(--text-muted); cursor: not-allowed; transform: none; }
+
+        .celebration {
+            text-align: center;
+            display: none;
+            color: var(--success);
+            font-weight: bold;
+            margin-top: 1rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container { padding: 1rem; }
+            section { padding: 1.5rem; }
+            .stats-panel { flex-direction: column; gap: 1rem; }
+            .blank { width: 150px; font-size: 0.9rem; }
+            .nav-links { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="nav-title">Deep Learning: How LLMs Store Facts</div>
+        <div class="nav-links">
+            <a href="../chapter_07/index.html">← Prev: Chapter 7</a>
+            <a href="../index.html">Home</a>
+            <a style="color:var(--text-muted); cursor:default;">Chapter 8/8</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        
+        <!-- SECTION 1: HOOK -->
+        <section>
+            <h1>The "One Neuron, One Concept" Lie</h1>
+            <div id="md-hook"></div>
+        </section>
+
+        <!-- SECTION 2: VISUALIZER -->
+        <section>
+            <h2 style="color: var(--info);">The Geometry of High Dimensions</h2>
+            <p>If features must be <em>exactly</em> perpendicular ($90^\circ$), an $N$-dimensional space can hold exactly $N$ features. But if we tolerate a little "noise" and allow vectors to be <em>nearly</em> perpendicular (e.g., $89^\circ - 91^\circ$), something magical happens.</p>
+            
+            <div class="visualizer-container">
+                <canvas id="vectorCanvas" width="400" height="400"></canvas>
+                
+                <div class="slider-container">
+                    <label for="angleTolerance">Angle Tolerance: <span id="angleValue" style="color:var(--info); font-weight:bold;">90.0°</span></label>
+                    <input type="range" id="angleTolerance" min="80" max="90" step="0.1" value="90">
+                </div>
+
+                <div class="stats-panel">
+                    <div class="stat-box">
+                        <div class="stat-label">Dimensions ($N$)</div>
+                        <div class="stat-value">100</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Feature Capacity</div>
+                        <div class="stat-value" id="capacityValue">100</div>
+                    </div>
+                </div>
+            </div>
+            <p style="margin-top:1rem; text-align:center; font-size:0.9rem;">
+                This exponential explosion is a consequence of the <br><strong>Johnson-Lindenstrauss Lemma</strong>.
+            </p>
+        </section>
+
+        <!-- SECTION 3: MAD LIBS -->
+        <section>
+            <h2 style="color: var(--success);">Synthesize the Concept</h2>
+            <p>Tap a word, then tap a blank to complete the explanation of how LLMs compress knowledge.</p>
+            
+            <div class="mad-libs" id="madlibs-container">
+                Instead of a "Michael Jordan neuron", large language models use <span class="blank" data-answer="Superposition"></span> to cram thousands of concepts into limited space. By allowing independent ideas to be mapped to <span class="blank" data-answer="Nearly Perpendicular"></span> directions, the capacity of the network grows <span class="blank" data-answer="Exponentially"></span>, a mathematical quirk explained by the <span class="blank" data-answer="Johnson-Lindenstrauss"></span> Lemma.
+            </div>
+
+            <div class="word-bank" id="wordBank">
+                <div class="word" data-word="Exponentially">Exponentially</div>
+                <div class="word" data-word="Superposition">Superposition</div>
+                <div class="word" data-word="Johnson-Lindenstrauss">Johnson-Lindenstrauss</div>
+                <div class="word" data-word="Nearly Perpendicular">Nearly Perpendicular</div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: REFLECTION -->
+        <section>
+            <h2 style="color: var(--secondary);">Course Complete: Reflection</h2>
+            <p>You've made it to the end of the journey. Take a moment to solidify your understanding.</p>
+            
+            <div class="journey-timeline">
+                <div class="timeline-dot completed" title="Chapter 1"></div>
+                <div class="timeline-dot completed" title="Chapter 2"></div>
+                <div class="timeline-dot completed" title="Chapter 3"></div>
+                <div class="timeline-dot completed" title="Chapter 4"></div>
+                <div class="timeline-dot completed" title="Chapter 5"></div>
+                <div class="timeline-dot completed" title="Chapter 6"></div>
+                <div class="timeline-dot completed" title="Chapter 7"></div>
+                <div class="timeline-dot completed" style="transform: scale(1.3);" title="Chapter 8"></div>
+            </div>
+
+            <textarea id="journal" placeholder="What surprised you the most about how LLMs store facts? How does 'superposition' change the way you view these black boxes?"></textarea>
+            
+            <button id="completeBtn">Mark Course Complete</button>
+            <div class="celebration" id="celebrationMsg">🎉 Course Completed! Journal saved. You have mastered Superposition.</div>
+        </section>
+
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@9/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            
+            // 1. Render Markdown & Math
+            const hookMd = `
+We've spent a lot of time looking at a toy model where rows of matrices represent directions in embedding space. It's easy to imagine that one neuron corresponds exactly to one clean feature (e.g., "Is this Michael Jordan?").
+
+**However, evidence suggests this is rarely true.**
+
+Interpretability researchers have found that models are much messier. Why? Because a network with $N$ neurons needs to track way more than $N$ concepts to be useful. To do this, it relies on a phenomenon known as **Superposition**.
+            `;
+            document.getElementById('md-hook').innerHTML = marked.parse(hookMd);
+
+            renderMathInElement(document.body, {
+                delimiters: [
+                    {left: "$$", right: "$$", display: true},
+                    {left: "$", right: "$", display: false}
+                ],
+                throwOnError: false
+            });
+
+            // 2. Visualizer Logic
+            const canvas = document.getElementById('vectorCanvas');
+            const ctx = canvas.getContext('2d');
+            const slider = document.getElementById('angleTolerance');
+            const angleVal = document.getElementById('angleValue');
+            const capVal = document.getElementById('capacityValue');
+            
+            let particles = [];
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = 180;
+
+            function calculateCapacity(angle) {
+                // Fake exponential curve for visual demonstration
+                // At 90 -> 100. At 80 -> 1,000,000+
+                const diff = 90 - angle;
+                if (diff === 0) return 100;
+                return Math.floor(100 * Math.pow(2.5, diff));
+            }
+
+            function drawVectors(angle) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                const capacity = calculateCapacity(angle);
+                angleVal.textContent = parseFloat(angle).toFixed(1) + '°';
+                capVal.textContent = capacity.toLocaleString();
+
+                // Visual trick: limit drawn lines so browser doesn't crash, but increase density
+                const linesToDraw = Math.min(Math.floor(capacity / 10), 2000); 
+                
+                ctx.globalCompositeOperation = 'lighter';
+                
+                // Base dimensions (exactly 90 deg)
+                ctx.lineWidth = 3;
+                for(let i=0; i<3; i++) { // Representing orthogonal basis visually
+                    let a = (i * Math.PI * 2) / 3;
+                    ctx.strokeStyle = 'rgba(78, 205, 196, 0.8)';
+                    ctx.beginPath();
+                    ctx.moveTo(centerX, centerY);
+                    ctx.lineTo(centerX + Math.cos(a)*radius, centerY + Math.sin(a)*radius);
+                    ctx.stroke();
+                }
+
+                // Superposition (nearly orthogonal noise)
+                if (angle < 90) {
+                    ctx.lineWidth = 0.5;
+                    const opacity = Math.min((90 - angle) / 5, 0.3);
+                    ctx.strokeStyle = `rgba(108, 99, 255, ${opacity})`;
+                    
+                    for (let i = 0; i < linesToDraw; i++) {
+                        // random angle, length varies slightly
+                        let a = Math.random() * Math.PI * 2;
+                        let r = radius * (0.6 + Math.random() * 0.4);
+                        ctx.beginPath();
+                        ctx.moveTo(centerX, centerY);
+                        ctx.lineTo(centerX + Math.cos(a)*r, centerY + Math.sin(a)*r);
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            slider.addEventListener('input', (e) => {
+                drawVectors(e.target.value);
+            });
+            drawVectors(90); // init
+
+            // 3. Mad-Libs Logic (Click to select, Click to place)
+            const words = document.querySelectorAll('.word');
+            const blanks = document.querySelectorAll('.blank');
+            let selectedWord = null;
+
+            words.forEach(word => {
+                word.addEventListener('click', () => {
+                    if (word.classList.contains('used')) return;
+                    
+                    // Deselect previous
+                    words.forEach(w => w.style.boxShadow = '');
+                    blanks.forEach(b => b.classList.remove('active'));
+
+                    selectedWord = word;
+                    word.style.boxShadow = '0 0 0 2px var(--success)';
+                    blanks.forEach(b => {
+                        if (!b.classList.contains('filled')) b.classList.add('active');
+                    });
+                });
+            });
+
+            blanks.forEach(blank => {
+                blank.addEventListener('click', () => {
+                    if (!selectedWord) return;
+
+                    const expected = blank.getAttribute('data-answer');
+                    const given = selectedWord.getAttribute('data-word');
+
+                    if (expected === given) {
+                        blank.textContent = given;
+                        blank.classList.remove('active');
+                        blank.classList.add('filled');
+                        selectedWord.classList.add('used');
+                        selectedWord.style.boxShadow = '';
+                        selectedWord = null;
+                        blanks.forEach(b => b.classList.remove('active'));
+                    } else {
+                        // Shake animation for wrong
+                        blank.style.transform = 'translateX(5px)';
+                        setTimeout(() => blank.style.transform = 'translateX(-5px)', 50);
+                        setTimeout(() => blank.style.transform = 'translateX(5px)', 100);
+                        setTimeout(() => blank.style.transform = 'translateX(0)', 150);
+                    }
+                });
+            });
+
+            // 4. Completion Tracking
+            const completeBtn = document.getElementById('completeBtn');
+            const journal = document.getElementById('journal');
+            const msg = document.getElementById('celebrationMsg');
+            const COURSE_KEY = "completed_9-Jl0dxWQs8_ch8";
+
+            if (localStorage.getItem(COURSE_KEY) === "true") {
+                completeBtn.textContent = "Course Completed";
+                completeBtn.disabled = true;
+                msg.style.display = "block";
+                journal.value = localStorage.getItem(COURSE_KEY+"_notes") || "";
+            }
+
+            completeBtn.addEventListener('click', () => {
+                localStorage.setItem(COURSE_KEY, "true");
+                localStorage.setItem(COURSE_KEY+"_notes", journal.value);
+                completeBtn.textContent = "Course Completed";
+                completeBtn.disabled = true;
+                msg.style.display = "block";
+            });
+        });
+    </script>
+</body>
+</html>

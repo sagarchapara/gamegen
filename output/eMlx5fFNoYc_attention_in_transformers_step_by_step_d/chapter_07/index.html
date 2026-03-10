@@ -1,0 +1,784 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Headed Attention in Action | Deep Learning</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #0F0F1A;
+            --bg-card: #1A1A2E;
+            --bg-card-alt: #16213E;
+            --border-color: rgba(108, 99, 255, 0.2);
+            --text-primary: #E8E8FF;
+            --text-muted: #8888AA;
+            --primary: #6C63FF;
+            --secondary: #FF6584;
+            --success: #43E97B;
+            --warning: #FFD93D;
+            --danger: #FF6B6B;
+            --info: #4ECDC4;
+            --font-main: 'Inter', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Navigation */
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 2rem;
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-title {
+            font-weight: 600;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .nav-chapter {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .nav-links a {
+            color: var(--text-primary);
+            text-decoration: none;
+            font-size: 0.875rem;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            transition: background 0.2s;
+            border: 1px solid var(--border-color);
+        }
+
+        .nav-links a:hover {
+            background-color: var(--bg-card-alt);
+        }
+
+        .nav-links a.primary-link {
+            background-color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .nav-links a.primary-link:hover {
+            background-color: #5b54d6;
+        }
+
+        /* Main Layout */
+        main {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 2rem;
+            padding: 2rem;
+            flex: 1;
+        }
+
+        @media (max-width: 1024px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Narrative Panel */
+        .narrative-panel {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            height: fit-content;
+        }
+
+        .character-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .avatar {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            box-shadow: 0 0 15px rgba(108, 99, 255, 0.4);
+        }
+
+        .dialogue-box {
+            background-color: var(--bg-card-alt);
+            padding: 1.5rem;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary);
+            font-size: 1rem;
+            line-height: 1.6;
+            min-height: 120px;
+        }
+
+        .action-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            align-self: flex-end;
+            font-family: var(--font-main);
+        }
+
+        .action-btn:hover {
+            background-color: #5b54d6;
+            transform: translateY(-2px);
+        }
+
+        .action-btn:disabled {
+            background-color: var(--text-muted);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Dashboard Panel */
+        .dashboard-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .sentence-display {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            font-size: 1.5rem;
+            text-align: center;
+            letter-spacing: 0.5px;
+        }
+
+        .word {
+            display: inline-block;
+            margin: 0 0.25rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+        }
+
+        .word.target {
+            border-bottom: 2px dashed var(--text-primary);
+            font-weight: 800;
+        }
+
+        .word.highlight-fantasy { color: var(--primary); text-shadow: 0 0 10px var(--primary); }
+        .word.highlight-royal { color: var(--secondary); text-shadow: 0 0 10px var(--secondary); }
+        .word.highlight-grammar { color: var(--info); text-shadow: 0 0 10px var(--info); }
+
+        /* Simulation Area */
+        .simulation-area {
+            display: grid;
+            grid-template-columns: 1fr 200px;
+            gap: 2rem;
+            flex: 1;
+        }
+
+        @media (max-width: 768px) {
+            .simulation-area {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .heads-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            justify-content: center;
+        }
+
+        .head-row {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            background-color: var(--bg-card);
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+
+        .head-row.active {
+            box-shadow: 0 0 15px rgba(255,255,255,0.05);
+        }
+
+        .head-controls {
+            width: 150px;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .head-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        /* Toggle Switch */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: var(--bg-card-alt);
+            transition: .4s;
+            border-radius: 24px;
+            border: 1px solid var(--text-muted);
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px; width: 16px;
+            left: 4px; bottom: 3px;
+            background-color: var(--text-muted);
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider { border-color: transparent; }
+        input:checked + .slider:before {
+            transform: translateX(26px);
+            background-color: white;
+        }
+        
+        #toggle-fantasy:checked + .slider { background-color: var(--primary); box-shadow: 0 0 10px var(--primary); }
+        #toggle-royal:checked + .slider { background-color: var(--secondary); box-shadow: 0 0 10px var(--secondary); }
+        #toggle-grammar:checked + .slider { background-color: var(--info); box-shadow: 0 0 10px var(--info); }
+
+        /* Data Stream */
+        .stream-container {
+            flex: 1;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+
+        .stream-line {
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, transparent 50%, rgba(255,255,255,0.1) 50%);
+            background-size: 20px 100%;
+            border-radius: 2px;
+            transition: all 0.3s ease;
+        }
+
+        .head-row.active .stream-line {
+            animation: flow 1s linear infinite;
+        }
+
+        .head-row.active[data-head="fantasy"] .stream-line { background: linear-gradient(90deg, transparent 50%, var(--primary) 50%); background-size: 20px 100%; box-shadow: 0 0 10px var(--primary); }
+        .head-row.active[data-head="royal"] .stream-line { background: linear-gradient(90deg, transparent 50%, var(--secondary) 50%); background-size: 20px 100%; box-shadow: 0 0 10px var(--secondary); }
+        .head-row.active[data-head="grammar"] .stream-line { background: linear-gradient(90deg, transparent 50%, var(--info) 50%); background-size: 20px 100%; box-shadow: 0 0 10px var(--info); }
+
+        @keyframes flow {
+            from { background-position: 0 0; }
+            to { background-position: 20px 0; }
+        }
+
+        .proposed-vector {
+            position: absolute;
+            right: 10px;
+            background: var(--bg-card-alt);
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-family: monospace;
+            opacity: 0.3;
+            transition: all 0.3s ease;
+        }
+
+        .head-row.active .proposed-vector {
+            opacity: 1;
+            transform: scale(1.1);
+        }
+
+        /* Summation Node */
+        .summation-container {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            gap: 1rem;
+            position: relative;
+        }
+
+        .sum-node {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background-color: var(--bg-card-alt);
+            border: 2px solid var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1.5rem;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .sum-node.pulsing {
+            border-color: var(--success);
+            box-shadow: 0 0 20px var(--success);
+            animation: pulse 1s infinite alternate;
+        }
+
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.05); }
+        }
+
+        .math-symbol {
+            font-size: 1.5rem;
+            color: var(--text-muted);
+            font-weight: bold;
+        }
+
+        .final-result {
+            background-color: var(--bg-card-alt);
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+            width: 100%;
+            border: 1px solid var(--border-color);
+            transition: all 0.5s ease;
+        }
+
+        .result-icon {
+            font-size: 3rem;
+            margin-bottom: 0.5rem;
+            display: inline-block;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .result-text {
+            font-weight: 600;
+            font-size: 0.875rem;
+            color: var(--text-primary);
+        }
+
+        /* Confetti/Success */
+        .success-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            pointer-events: none;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            background: rgba(15, 15, 26, 0.8);
+            backdrop-filter: blur(5px);
+        }
+        
+        .success-card {
+            background: var(--bg-card);
+            border: 2px solid var(--success);
+            padding: 3rem;
+            border-radius: 16px;
+            text-align: center;
+            box-shadow: 0 0 40px rgba(67, 233, 123, 0.2);
+            transform: scale(0.8);
+            opacity: 0;
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .success-overlay.show {
+            display: flex;
+        }
+        
+        .success-overlay.show .success-card {
+            transform: scale(1);
+            opacity: 1;
+        }
+
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="nav-title">
+            Deep Learning: Transformers
+            <span class="nav-chapter">Chapter 7 of 8</span>
+        </div>
+        <div class="nav-links">
+            <a href="../chapter_06/index.html">← Previous</a>
+            <a href="../index.html">Home</a>
+            <a href="../chapter_08/index.html" id="next-chapter-btn" style="display: none;" class="primary-link">Next Chapter →</a>
+        </div>
+    </nav>
+
+    <main>
+        <!-- Left Panel: Narrative -->
+        <div class="narrative-panel">
+            <div class="character-header">
+                <div class="avatar">🤖</div>
+                <div>
+                    <h3 style="font-size: 1.1rem; color: var(--text-primary);">System Core</h3>
+                    <p style="font-size: 0.8rem; color: var(--text-muted);">Attention Supervisor</p>
+                </div>
+            </div>
+            <div class="dialogue-box" id="dialogue-text">
+                Initializing Multi-Headed Attention sequence...<br><br>
+                Welcome, Controller. Your job is to process the word <strong>'Harry'</strong>. Currently, its embedding is generic.
+            </div>
+            <button class="action-btn" id="main-action-btn">Start Simulation</button>
+        </div>
+
+        <!-- Right Panel: Dashboard -->
+        <div class="dashboard-panel">
+            
+            <div class="sentence-display" id="sentence-container">
+                <!-- Injected via JS -->
+            </div>
+
+            <div class="simulation-area">
+                
+                <div class="heads-container">
+                    
+                    <!-- Head 1: Fantasy -->
+                    <div class="head-row" data-head="fantasy" id="row-fantasy">
+                        <div class="head-controls">
+                            <span class="head-title" style="color: var(--primary);">Fantasy Head</span>
+                            <label class="switch">
+                                <input type="checkbox" id="toggle-fantasy" disabled>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="stream-container">
+                            <div class="stream-line"></div>
+                            <div class="proposed-vector" id="vector-fantasy">[0.00]</div>
+                        </div>
+                    </div>
+
+                    <!-- Head 2: Royal -->
+                    <div class="head-row" data-head="royal" id="row-royal">
+                        <div class="head-controls">
+                            <span class="head-title" style="color: var(--secondary);">Royal Head</span>
+                            <label class="switch">
+                                <input type="checkbox" id="toggle-royal" disabled>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="stream-container">
+                            <div class="stream-line"></div>
+                            <div class="proposed-vector" id="vector-royal">[0.00]</div>
+                        </div>
+                    </div>
+
+                    <!-- Head 3: Grammar -->
+                    <div class="head-row" data-head="grammar" id="row-grammar">
+                        <div class="head-controls">
+                            <span class="head-title" style="color: var(--info);">Grammar Head</span>
+                            <label class="switch">
+                                <input type="checkbox" id="toggle-grammar" disabled>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="stream-container">
+                            <div class="stream-line"></div>
+                            <div class="proposed-vector" id="vector-grammar">[0.00]</div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="summation-container">
+                    <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Summation Junction</div>
+                    
+                    <div class="sum-node" id="sum-node">Σ</div>
+                    
+                    <div class="math-symbol">=</div>
+                    
+                    <div class="final-result" id="final-result">
+                        <div class="result-icon" id="result-icon">🧍‍♂️</div>
+                        <div class="result-text" id="result-text">Generic Person</div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <div class="success-overlay" id="success-overlay">
+        <div class="success-card">
+            <div style="font-size: 4rem; margin-bottom: 1rem;">🎉</div>
+            <h2 style="color: var(--success); margin-bottom: 1rem;">Simulation Complete!</h2>
+            <p style="color: var(--text-primary); margin-bottom: 2rem; max-width: 400px; line-height: 1.5;">
+                You've successfully simulated Multi-Headed Attention. By running parallel heads, the Transformer extracts multiple layers of context simultaneously and sums them to update the final meaning!
+            </p>
+            <button class="action-btn" onclick="document.getElementById('success-overlay').classList.remove('show');">Close</button>
+        </div>
+    </div>
+
+    <script>
+        // Data Models
+        const scenarios = {
+            1: {
+                text: "The <span class='word' data-type='fantasy'>wizard</span> <span class='word target'>Harry</span> cast a spell.",
+                context: { fantasy: true, royal: false, grammar: true }
+            },
+            2: {
+                text: "Queen <span class='word' data-type='royal'>Sussex</span> and <span class='word' data-type='royal'>William</span> welcomed <span class='word target'>Harry</span>.",
+                context: { fantasy: false, royal: true, grammar: true }
+            }
+        };
+
+        const state = {
+            step: 0,
+            currentScenario: 1,
+            heads: {
+                fantasy: false,
+                royal: false,
+                grammar: false
+            }
+        };
+
+        // DOM Elements
+        const dialogueText = document.getElementById('dialogue-text');
+        const mainBtn = document.getElementById('main-action-btn');
+        const sentenceContainer = document.getElementById('sentence-container');
+        const sumNode = document.getElementById('sum-node');
+        const resultIcon = document.getElementById('result-icon');
+        const resultText = document.getElementById('result-text');
+        const nextChapterBtn = document.getElementById('next-chapter-btn');
+        
+        const toggles = {
+            fantasy: document.getElementById('toggle-fantasy'),
+            royal: document.getElementById('toggle-royal'),
+            grammar: document.getElementById('toggle-grammar')
+        };
+
+        // Initialize
+        function init() {
+            renderSentence();
+            setupEventListeners();
+        }
+
+        function renderSentence() {
+            sentenceContainer.innerHTML = scenarios[state.currentScenario].text;
+            updateHighlights();
+        }
+
+        function updateHighlights() {
+            document.querySelectorAll('.word[data-type]').forEach(el => {
+                el.className = 'word'; // reset
+                const type = el.getAttribute('data-type');
+                if (state.heads[type]) {
+                    el.classList.add(`highlight-${type}`);
+                }
+            });
+            
+            // Grammar logic (highlighting generic words)
+            if (state.heads.grammar) {
+                document.querySelectorAll('.word:not([data-type]):not(.target)').forEach(el => {
+                    el.classList.add('highlight-grammar');
+                });
+            }
+        }
+
+        function setupEventListeners() {
+            mainBtn.addEventListener('click', advanceDialogue);
+            
+            Object.keys(toggles).forEach(key => {
+                toggles[key].addEventListener('change', (e) => {
+                    state.heads[key] = e.target.checked;
+                    updateDashboard();
+                    checkStepCondition();
+                });
+            });
+        }
+
+        function updateDashboard() {
+            updateHighlights();
+            
+            let sumFantasy = 0;
+            let sumRoyal = 0;
+            let sumGrammar = 0;
+            
+            const ctx = scenarios[state.currentScenario].context;
+
+            // Update Rows and Vectors
+            Object.keys(state.heads).forEach(head => {
+                const row = document.getElementById(`row-${head}`);
+                const vector = document.getElementById(`vector-${head}`);
+                
+                if (state.heads[head]) {
+                    row.classList.add('active');
+                    
+                    if (head === 'fantasy') {
+                        const val = ctx.fantasy ? "+0.92 Magic" : "+0.01 Null";
+                        vector.innerText = `[${val}]`;
+                        sumFantasy = ctx.fantasy ? 0.92 : 0;
+                    } else if (head === 'royal') {
+                        const val = ctx.royal ? "+0.88 Royal" : "+0.02 Null";
+                        vector.innerText = `[${val}]`;
+                        sumRoyal = ctx.royal ? 0.88 : 0;
+                    } else if (head === 'grammar') {
+                        const val = ctx.grammar ? "+0.40 Noun" : "+0.00";
+                        vector.innerText = `[${val}]`;
+                        sumGrammar = 0.40;
+                    }
+                } else {
+                    row.classList.remove('active');
+                    vector.innerText = "[0.00]";
+                }
+            });
+
+            // Update Summation Visuals
+            if (Object.values(state.heads).some(v => v)) {
+                sumNode.classList.add('pulsing');
+            } else {
+                sumNode.classList.remove('pulsing');
+            }
+
+            // Calculate Result
+            setTimeout(() => {
+                if (sumFantasy > 0.5 && sumRoyal < 0.5) {
+                    setResult('🧙‍♂️', 'Harry Potter', 'var(--primary)');
+                } else if (sumRoyal > 0.5 && sumFantasy < 0.5) {
+                    setResult('👑', 'Prince Harry', 'var(--secondary)');
+                } else if (sumFantasy > 0.5 && sumRoyal > 0.5) {
+                    setResult('😵', 'Confused Context', 'var(--warning)');
+                } else {
+                    setResult('🧍‍♂️', 'Generic Person', 'var(--text-primary)');
+                }
+            }, 300); // slight delay for animation
+        }
+
+        function setResult(icon, text, color) {
+            resultIcon.innerText = icon;
+            resultIcon.style.transform = 'scale(1.2)';
+            setTimeout(() => resultIcon.style.transform = 'scale(1)', 200);
+            
+            resultText.innerText = text;
+            resultText.style.color = color;
+            document.getElementById('final-result').style.borderColor = color;
+        }
+
+        // Narrative State Machine
+        function advanceDialogue() {
+            state.step++;
+            runStepLogic();
+        }
+
+        function runStepLogic() {
+            mainBtn.style.display = 'none';
+
+            switch(state.step) {
+                case 1:
+                    typeDialogue("Let's look at a sentence with a fantasy context. <strong>Turn ON the Fantasy Head</strong> to extract meaning.");
+                    toggles.fantasy.disabled = false;
+                    break;
+                case 2:
+                    typeDialogue("Excellent! The Fantasy Head detected 'wizard', proposing a 'Magic' vector. The sum updates the base embedding to mean <strong>Harry Potter</strong>. Let's try another context.");
+                    mainBtn.innerText = "Load Next Sentence";
+                    mainBtn.style.display = 'block';
+                    break;
+                case 3:
+                    state.currentScenario = 2;
+                    renderSentence();
+                    updateDashboard();
+                    typeDialogue("New sentence loaded! Notice the Fantasy Head finds nothing useful here. The output is generic. <strong>Turn ON the Royal Head</strong> to fix this.");
+                    toggles.royal.disabled = false;
+                    break;
+                case 4:
+                    typeDialogue("Boom! It spotted 'Sussex' and 'William', updating the meaning to <strong>Prince Harry</strong>. But what happens if multiple heads run at once? <strong>Turn ON the Grammar Head too.</strong>");
+                    toggles.grammar.disabled = false;
+                    break;
+                case 5:
+                    typeDialogue("Perfect. In a real Transformer, dozens of heads run in <strong>parallel</strong>. Each extracts different features (grammar, sentiment, entities) and their proposed updates are <strong>summed together</strong>.");
+                    mainBtn.innerText = "Complete Module";
+                    mainBtn.style.display = 'block';
+                    break;
+                case 6:
+                    completeChapter();
+                    break;
+            }
+        }
+
+        function checkStepCondition() {
+            if (state.step === 1 && state.heads.fantasy) {
+                setTimeout(advanceDialogue, 1500);
+            } else if (state.step === 3 && state.heads.royal) {
+                setTimeout(advanceDialogue, 1500);
+            } else if (state.step === 4 && state.heads.grammar && state.heads.royal && state.heads.fantasy) {
+                setTimeout(advanceDialogue, 2000);
+            }
+        }
+
+        function typeDialogue(htmlStr) {
+            dialogueText.style.opacity = 0;
+            setTimeout(() => {
+                dialogueText.innerHTML = htmlStr;
+                dialogueText.style.transition = 'opacity 0.5s';
+                dialogueText.style.opacity = 1;
+            }, 300);
+        }
+
+        function completeChapter() {
+            // Track completion
+            localStorage.setItem('completed_eMlx5fFNoYc_ch7', 'true');
+            
+            // Show Success
+            document.getElementById('success-overlay').classList.add('show');
+            nextChapterBtn.style.display = 'block';
+            
+            dialogueText.innerHTML = "<strong>Module Complete.</strong><br><br>You've mastered parallel computation in Multi-Headed Attention. You may proceed to the final chapter.";
+            mainBtn.style.display = 'none';
+        }
+
+        // Start
+        init();
+
+    </script>
+</body>
+</html>

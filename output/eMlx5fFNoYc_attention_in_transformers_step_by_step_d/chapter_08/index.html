@@ -1,0 +1,487 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attention in transformers, step-by-step | The Big Picture</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0F0F1A;
+            --card-bg: #1A1A2E;
+            --card-bg-alt: #16213E;
+            --border: rgba(108,99,255,0.2);
+            --text-primary: #E8E8FF;
+            --text-muted: #8888AA;
+            --primary: #6C63FF;
+            --secondary: #FF6584;
+            --success: #43E97B;
+            --warning: #FFD93D;
+            --danger: #FF6B6B;
+            --info: #4ECDC4;
+            --nav-height: 60px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+            background-image: radial-gradient(circle at 50% 0%, rgba(108,99,255,0.1) 0%, transparent 70%);
+            background-attachment: fixed;
+        }
+
+        /* Navigation */
+        nav {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            height: var(--nav-height);
+            background: rgba(15, 15, 26, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 2rem;
+            z-index: 1000;
+        }
+
+        .nav-title { font-weight: 600; font-size: 0.9rem; color: var(--text-muted); }
+        .nav-title span { color: var(--text-primary); }
+        .nav-links { display: flex; gap: 1rem; }
+        .nav-links a {
+            color: var(--text-primary);
+            text-decoration: none;
+            font-size: 0.9rem;
+            padding: 0.4rem 0.8rem;
+            border-radius: 4px;
+            transition: background 0.3s;
+        }
+        .nav-links a:hover { background: var(--card-bg); }
+        .nav-links a.disabled { color: var(--text-muted); pointer-events: none; }
+
+        /* Typography & Layout */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: calc(var(--nav-height) + 4rem) 2rem 4rem;
+        }
+        
+        h1 { font-size: 3rem; font-weight: 800; margin-bottom: 1rem; background: linear-gradient(90deg, var(--primary), var(--info)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        h2 { font-size: 2rem; font-weight: 600; margin-bottom: 1rem; color: var(--text-primary); }
+        p { font-size: 1.1rem; color: var(--text-muted); margin-bottom: 1.5rem; max-width: 800px; }
+
+        /* Intro Section */
+        .intro-section { text-align: center; margin-bottom: 6rem; display: flex; flex-direction: column; align-items: center; }
+        .intro-section p { font-size: 1.25rem; font-weight: 300; }
+
+        /* Scroll-telling Section */
+        .scroll-telling {
+            position: relative;
+            display: flex;
+            gap: 2rem;
+            margin-bottom: 8rem;
+        }
+
+        .scroll-visual {
+            position: sticky;
+            top: calc(var(--nav-height) + 2rem);
+            width: 50%;
+            height: 70vh;
+            background: var(--card-bg-alt);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            perspective: 1000px;
+        }
+
+        .scroll-text {
+            width: 50%;
+            padding-bottom: 50vh; /* space to scroll past */
+        }
+
+        .step {
+            height: 70vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            opacity: 0.2;
+            transition: opacity 0.5s ease, transform 0.5s ease;
+            transform: translateY(20px);
+        }
+        .step.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .step h3 { color: var(--primary); font-size: 1.8rem; margin-bottom: 1rem; }
+        .step p { color: var(--text-primary); font-size: 1.2rem; }
+
+        /* Visualizer States */
+        #viz-container { position: relative; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; }
+        .viz-element { position: absolute; opacity: 0; transition: all 1s cubic-bezier(0.25, 0.1, 0.25, 1); }
+
+        /* State 1: Attention Block */
+        .viz-att-block { width: 150px; height: 100px; background: rgba(108,99,255,0.2); border: 2px solid var(--primary); border-radius: 12px; display: flex; justify-content: center; align-items: center; font-weight: 600; color: var(--primary); box-shadow: 0 0 30px rgba(108,99,255,0.2); transform: scale(0.8); }
+        
+        /* State 2: MLP */
+        .viz-mlp-block { width: 150px; height: 100px; background: rgba(255,101,132,0.2); border: 2px solid var(--secondary); border-radius: 12px; display: flex; justify-content: center; align-items: center; font-weight: 600; color: var(--secondary); transform: translateY(120px) scale(0.8); }
+
+        /* State 3: Stack (Layers) */
+        .viz-stack { display: flex; flex-direction: column; gap: 4px; transform: scale(0.5) rotateX(20deg); }
+        .viz-layer { width: 200px; height: 6px; background: linear-gradient(90deg, var(--primary), var(--secondary)); border-radius: 3px; opacity: 0.5; }
+
+        /* State 4: Scale */
+        .viz-scale { font-size: 4rem; font-weight: 800; color: var(--info); text-shadow: 0 0 20px rgba(78,205,196,0.5); text-align: center; }
+        .viz-scale span { display: block; font-size: 1.2rem; color: var(--text-muted); font-weight: 400; text-shadow: none; margin-top: 10px; }
+
+        /* State 5: GPUs */
+        .viz-gpu-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; transform: scale(0.8); }
+        .viz-gpu { width: 30px; height: 30px; background: #222; border-radius: 4px; border: 1px solid #444; transition: background 0.3s; }
+
+        /* State Application */
+        #viz-container[data-state="1"] .viz-att-block { opacity: 1; transform: scale(1.2); }
+        #viz-container[data-state="2"] .viz-att-block { opacity: 1; transform: translateY(-70px) scale(1); }
+        #viz-container[data-state="2"] .viz-mlp-block { opacity: 1; transform: translateY(50px) scale(1); }
+        #viz-container[data-state="3"] .viz-stack { opacity: 1; transform: scale(1) rotateX(10deg); }
+        #viz-container[data-state="4"] .viz-scale { opacity: 1; transform: scale(1.1); }
+        #viz-container[data-state="5"] .viz-gpu-grid { opacity: 1; transform: scale(1.2); }
+        #viz-container[data-state="5"] .viz-gpu.active { background: var(--success); box-shadow: 0 0 10px var(--success); border-color: var(--success); }
+
+
+        /* Timeline */
+        .timeline-section { margin-bottom: 8rem; }
+        .timeline { display: flex; justify-content: space-between; position: relative; padding: 2rem 0; }
+        .timeline::before { content: ''; position: absolute; top: 50%; left: 0; right: 0; height: 2px; background: var(--border); transform: translateY(-50%); z-index: 0; }
+        .tl-node { position: relative; z-index: 1; background: var(--bg); padding: 1rem; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+        .tl-dot { width: 24px; height: 24px; border-radius: 50%; background: var(--card-bg); border: 2px solid var(--primary); display: flex; justify-content: center; align-items: center; }
+        .tl-dot.done { background: var(--primary); color: white; }
+        .tl-dot.current { background: var(--bg); border-color: var(--info); box-shadow: 0 0 15px var(--info); }
+        .tl-label { font-size: 0.85rem; color: var(--text-muted); max-width: 100px; }
+
+        /* Flip Cards */
+        .cards-section { margin-bottom: 8rem; }
+        .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 2rem; }
+        .flip-card { background: transparent; height: 200px; perspective: 1000px; cursor: pointer; }
+        .flip-inner { position: relative; width: 100%; height: 100%; text-align: center; transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275); transform-style: preserve-3d; }
+        .flip-card.flipped .flip-inner { transform: rotateY(180deg); }
+        .flip-front, .flip-back { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 12px; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 2rem; border: 1px solid var(--border); }
+        .flip-front { background: var(--card-bg); color: var(--text-primary); }
+        .flip-front h4 { font-size: 1.2rem; color: var(--info); }
+        .flip-back { background: linear-gradient(135deg, var(--card-bg-alt), #2A2A4A); color: white; transform: rotateY(180deg); }
+        .flip-back p { color: #fff; margin: 0; font-size: 0.95rem; }
+
+        /* Journal */
+        .journal-section { background: var(--card-bg); border-radius: 16px; padding: 3rem; border: 1px solid var(--border); margin-bottom: 4rem; position: relative; overflow: hidden; }
+        .journal-section::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: linear-gradient(to bottom, var(--primary), var(--secondary)); }
+        textarea { width: 100%; height: 150px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; color: var(--text-primary); font-family: 'Inter', sans-serif; font-size: 1rem; resize: vertical; margin-bottom: 1rem; outline: none; transition: border-color 0.3s; }
+        textarea:focus { border-color: var(--primary); }
+        .btn { padding: 0.8rem 1.5rem; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; transition: all 0.3s; display: inline-flex; align-items: center; gap: 0.5rem; font-family: 'Inter', sans-serif; font-size: 1rem; }
+        .btn-outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); }
+        .btn-outline:hover { background: rgba(108,99,255,0.1); }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: #5a52d6; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(108,99,255,0.3); }
+
+        /* Completion */
+        .completion-area { text-align: center; padding: 4rem 0; border-top: 1px solid var(--border); }
+        .completion-msg { font-size: 1.5rem; color: var(--success); margin-bottom: 2rem; opacity: 0; transform: translateY(20px); transition: all 0.5s; }
+        .completion-msg.show { opacity: 1; transform: translateY(0); }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .scroll-telling { flex-direction: column; }
+            .scroll-visual { width: 100%; height: 50vh; top: var(--nav-height); z-index: 10; }
+            .scroll-text { width: 100%; padding-bottom: 20vh; }
+            .step { height: auto; min-height: 50vh; padding: 2rem 0; }
+            .timeline { flex-direction: column; align-items: flex-start; gap: 2rem; padding-left: 1rem; }
+            .timeline::before { top: 0; left: 22px; width: 2px; height: 100%; transform: none; }
+            .tl-node { flex-direction: row; text-align: left; padding: 0; background: transparent; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="nav-title">Deep Learning <span>| Transformers</span></div>
+        <div class="nav-links">
+            <a href="../chapter_07/index.html">← Prev</a>
+            <a href="../index.html">Course Home</a>
+            <a href="#" class="disabled">Next →</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        
+        <div class="intro-section">
+            <p style="color: var(--primary); font-weight: 600; text-transform: uppercase; letter-spacing: 2px; font-size: 0.9rem;">Chapter 8 of 8 • Reflection</p>
+            <h1>The Big Picture</h1>
+            <p>You've mastered the mechanics of attention. Now, take a deep breath. Let's zoom out to see how these intricate pieces combine at an unimaginable scale to create the AI capabilities we see today.</p>
+        </div>
+
+        <div class="scroll-telling">
+            <div class="scroll-visual">
+                <div id="viz-container" data-state="1">
+                    <div class="viz-element viz-att-block">Attention Block</div>
+                    <div class="viz-element viz-mlp-block">MLP Block</div>
+                    <div class="viz-element viz-stack" id="layer-stack"></div>
+                    <div class="viz-element viz-scale">175 Billion<br><span>Parameters</span></div>
+                    <div class="viz-element viz-gpu-grid" id="gpu-grid"></div>
+                </div>
+            </div>
+            
+            <div class="scroll-text">
+                <div class="step" data-state="1">
+                    <h3>Beyond a Single Block</h3>
+                    <p>In our previous chapters, we focused intensely on how a single attention block allows words to imbibe context. But data flowing through a transformer doesn't just stop there.</p>
+                </div>
+                <div class="step" data-state="2">
+                    <h3>Intertwined Operations</h3>
+                    <p>After attention, the data passes through Multi-Layer Perceptrons (MLPs). These feed-forward networks process the context-rich embeddings independently, acting as a crucial processing step between attention mechanisms.</p>
+                </div>
+                <div class="step" data-state="3">
+                    <h3>Depth Creates Abstraction</h3>
+                    <p>It repeatedly goes through many copies of these operations. GPT-3, for instance, includes 96 distinct layers. The further down the network you go, the capacity emerges to encode higher-level abstract ideas—like sentiment, tone, and underlying scientific truths.</p>
+                </div>
+                <div class="step" data-state="4">
+                    <h3>Unfathomable Scale</h3>
+                    <p>With 96 layers, the number of key, query, and value matrices multiplies. Just the attention heads alone account for nearly 58 billion parameters. Yet, the MLPs sitting between them hold the majority of the massive 175 billion total parameters.</p>
+                </div>
+                <div class="step" data-state="5">
+                    <h3>The Power of Parallelization</h3>
+                    <p>Why did attention succeed? Not just for its behavior, but because it is extremely parallelizable. Unlike older sequential models, transformers can run huge numbers of computations simultaneously on racks of GPUs. In deep learning, scale alone yields qualitative leaps.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="timeline-section">
+            <h2>Your Journey Here</h2>
+            <div class="timeline">
+                <div class="tl-node">
+                    <div class="tl-dot done">✓</div>
+                    <div class="tl-label">Embeddings</div>
+                </div>
+                <div class="tl-node">
+                    <div class="tl-dot done">✓</div>
+                    <div class="tl-label">Positional<br>Encoding</div>
+                </div>
+                <div class="tl-node">
+                    <div class="tl-dot done">✓</div>
+                    <div class="tl-label">Queries, Keys,<br>Values</div>
+                </div>
+                <div class="tl-node">
+                    <div class="tl-dot done">✓</div>
+                    <div class="tl-label">Attention<br>Mechanism</div>
+                </div>
+                <div class="tl-node">
+                    <div class="tl-dot current">8</div>
+                    <div class="tl-label">The Big<br>Picture</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="cards-section">
+            <h2>Core Concepts to Remember</h2>
+            <p>Click the cards to reveal the underlying insights of modern transformers.</p>
+            <div class="card-grid">
+                <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                    <div class="flip-inner">
+                        <div class="flip-front">
+                            <h4>Network Depth</h4>
+                            <p style="margin-top: 10px;">Layers upon Layers</p>
+                        </div>
+                        <div class="flip-back">
+                            <p>Depth allows the network to move from simple grammatical structures to complex abstract concepts and sentiment.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                    <div class="flip-inner">
+                        <div class="flip-front">
+                            <h4>MLPs</h4>
+                            <p style="margin-top: 10px;">The Hidden Bulk</p>
+                        </div>
+                        <div class="flip-back">
+                            <p>While attention moves data between tokens, MLPs process the data within each token, holding the vast majority of the model's parameters.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                    <div class="flip-inner">
+                        <div class="flip-front">
+                            <h4>Parameter Scale</h4>
+                            <p style="margin-top: 10px;">Billions of Weights</p>
+                        </div>
+                        <div class="flip-back">
+                            <p>Scale alone provides huge qualitative improvements in deep learning. More parameters mean more capacity for nuanced understanding.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                    <div class="flip-inner">
+                        <div class="flip-front">
+                            <h4>Parallelization</h4>
+                            <p style="margin-top: 10px;">GPU Acceleration</p>
+                        </div>
+                        <div class="flip-back">
+                            <p>The true architectural advantage of attention is that calculations can be run simultaneously, making massive scaling computationally viable.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="journal-section">
+            <h2>Reflection Journal</h2>
+            <p>Take a moment to synthesize. What surprised you most about the transformer architecture? How will understanding this big picture change how you view modern AI?</p>
+            <textarea id="journal-input" placeholder="Type your thoughts here..."></textarea>
+            <button class="btn btn-outline" id="copy-btn" onclick="copyJournal()">Copy Notes</button>
+        </div>
+
+        <div class="completion-area">
+            <div class="completion-msg" id="completion-msg">
+                🎉 Congratulations! You have completed the Transformer Deep Dive.
+            </div>
+            <button class="btn btn-primary" id="finish-btn" style="font-size: 1.2rem; padding: 1rem 2.5rem;" onclick="completeCourse()">Mark Complete & Return Home</button>
+        </div>
+
+    </div>
+
+    <script>
+        // Generate Layer Stack Visuals
+        const stackContainer = document.getElementById('layer-stack');
+        for(let i=0; i<30; i++) { // Using 30 for visual clarity instead of 96
+            const layer = document.createElement('div');
+            layer.className = 'viz-layer';
+            stackContainer.appendChild(layer);
+        }
+
+        // Generate GPU Grid Visuals
+        const gpuGrid = document.getElementById('gpu-grid');
+        const gpus = [];
+        for(let i=0; i<64; i++) {
+            const gpu = document.createElement('div');
+            gpu.className = 'viz-gpu';
+            gpuGrid.appendChild(gpu);
+            gpus.push(gpu);
+        }
+
+        // GPU Animation Logic
+        let gpuInterval;
+        function animateGPUs() {
+            if(gpuInterval) clearInterval(gpuInterval);
+            gpus.forEach(g => g.classList.remove('active'));
+            gpuInterval = setInterval(() => {
+                const randomGpu = gpus[Math.floor(Math.random() * gpus.length)];
+                randomGpu.classList.add('active');
+                setTimeout(() => randomGpu.classList.remove('active'), 800);
+            }, 50);
+        }
+
+        function stopGPUs() {
+            if(gpuInterval) clearInterval(gpuInterval);
+            gpus.forEach(g => g.classList.remove('active'));
+        }
+
+        // Scroll-telling Observer
+        const steps = document.querySelectorAll('.step');
+        const vizContainer = document.getElementById('viz-container');
+
+        const observerOptions = {
+            root: null,
+            rootMargin: '-40% 0px -40% 0px', // Trigger when step is near middle of screen
+            threshold: 0
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    // Update text opacity
+                    steps.forEach(s => s.classList.remove('active'));
+                    entry.target.classList.add('active');
+
+                    // Update visual state
+                    const state = entry.target.getAttribute('data-state');
+                    vizContainer.setAttribute('data-state', state);
+
+                    // Handle specific state animations
+                    if (state === '5') {
+                        animateGPUs();
+                    } else {
+                        stopGPUs();
+                    }
+                }
+            });
+        }, observerOptions);
+
+        steps.forEach(step => observer.observe(step));
+
+        // Journal Functionality
+        function copyJournal() {
+            const text = document.getElementById('journal-input').value;
+            if(!text) return;
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = document.getElementById('copy-btn');
+                const originalText = btn.innerText;
+                btn.innerText = "Copied!";
+                btn.style.borderColor = "var(--success)";
+                btn.style.color = "var(--success)";
+                setTimeout(() => {
+                    btn.innerText = originalText;
+                    btn.style.borderColor = "var(--primary)";
+                    btn.style.color = "var(--primary)";
+                }, 2000);
+            });
+        }
+
+        // Completion Logic
+        const COURSE_KEY = 'completed_eMlx5fFNoYc_ch8';
+
+        function checkExistingCompletion() {
+            if(localStorage.getItem(COURSE_KEY) === 'true') {
+                showCompletionState();
+            }
+        }
+
+        function completeCourse() {
+            localStorage.setItem(COURSE_KEY, 'true');
+            showCompletionState();
+            setTimeout(() => {
+                window.location.href = '../index.html';
+            }, 1500);
+        }
+
+        function showCompletionState() {
+            document.getElementById('completion-msg').classList.add('show');
+            const btn = document.getElementById('finish-btn');
+            btn.innerText = "Course Completed - Home";
+            btn.style.background = "var(--success)";
+            btn.style.color = "#000";
+        }
+
+        // Initialize
+        checkExistingCompletion();
+
+        // Auto-complete if user scrolls to very bottom
+        window.addEventListener('scroll', () => {
+            if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 100) {
+                if(localStorage.getItem(COURSE_KEY) !== 'true') {
+                    localStorage.setItem(COURSE_KEY, 'true');
+                    showCompletionState();
+                }
+            }
+        });
+
+    </script>
+</body>
+</html>

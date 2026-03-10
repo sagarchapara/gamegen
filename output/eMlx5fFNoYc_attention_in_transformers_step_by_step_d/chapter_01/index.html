@@ -1,0 +1,532 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Magic of Contextual Meaning | Deep Learning</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #0F0F1A;
+            --bg-card: #1A1A2E;
+            --bg-card-alt: #16213E;
+            --border: rgba(108, 99, 255, 0.2);
+            --text-primary: #E8E8FF;
+            --text-muted: #8888AA;
+            --primary: #6C63FF;
+            --secondary: #FF6584;
+            --success: #43E97B;
+            --warning: #FFD93D;
+            --danger: #FF6B6B;
+            --info: #4ECDC4;
+            --nav-height: 60px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* Typography */
+        h1 { font-size: clamp(2.5rem, 5vw, 4rem); font-weight: 800; line-height: 1.1; margin-bottom: 1rem; }
+        h2 { font-size: clamp(1.8rem, 3vw, 2.5rem); font-weight: 600; margin-bottom: 1rem; color: var(--primary); }
+        p { font-size: 1.1rem; color: var(--text-muted); margin-bottom: 1.5rem; max-width: 800px; }
+
+        /* Navigation */
+        nav {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            height: var(--nav-height);
+            background: rgba(15, 15, 26, 0.9);
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 2rem;
+            z-index: 1000;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.9rem;
+        }
+        .nav-links { display: flex; gap: 1rem; }
+        .nav-links a {
+            color: var(--text-primary);
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+        .nav-links a:hover { color: var(--primary); }
+        .nav-center { color: var(--text-muted); font-weight: 600; }
+        .nav-left { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 30vw; }
+
+        /* Hero Section (Hook) */
+        #hero {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            position: relative;
+            padding: 2rem;
+            padding-top: calc(var(--nav-height) + 2rem);
+        }
+
+        canvas#particles {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .hero-content {
+            z-index: 10;
+            position: relative;
+            max-width: 800px;
+            animation: fadeIn 1.5s ease-out;
+        }
+
+        .highlight {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .surprising-fact {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 1.5rem 2rem;
+            border-radius: 12px;
+            font-size: 1.2rem;
+            color: var(--text-primary);
+            margin: 2rem auto;
+            max-width: 600px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            transform: translateY(20px);
+            opacity: 0;
+            animation: slideUp 1s 0.5s forwards;
+        }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 1rem 2.5rem;
+            font-size: 1.2rem;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            margin-top: 2rem;
+            position: relative;
+            overflow: hidden;
+            animation: pulse 2s infinite, slideUp 1s 1s forwards;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        .btn:hover {
+            transform: scale(1.05) translateY(0);
+            box-shadow: 0 0 20px var(--primary);
+        }
+
+        /* Interactive Section */
+        #interactive-section {
+            display: none;
+            min-height: 100vh;
+            padding: calc(var(--nav-height) + 2rem) 2rem 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+
+        .vector-space-container {
+            width: 100%;
+            max-width: 900px;
+            height: 500px;
+            background: var(--bg-card-alt);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            position: relative;
+            margin: 2rem 0;
+            overflow: hidden;
+            box-shadow: inset 0 0 50px rgba(0,0,0,0.5);
+        }
+
+        .grid-lines {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-size: 50px 50px;
+            background-image: 
+                linear-gradient(to right, rgba(108, 99, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(108, 99, 255, 0.05) 1px, transparent 1px);
+            z-index: 1;
+        }
+
+        .axis-label {
+            position: absolute;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            z-index: 2;
+        }
+        .axis-x { bottom: 10px; right: 20px; }
+        .axis-y { top: 20px; left: 10px; writing-mode: vertical-rl; }
+
+        .token-node {
+            position: absolute;
+            width: 20px; height: 20px;
+            background: var(--secondary);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            cursor: pointer;
+            z-index: 10;
+            box-shadow: 0 0 15px var(--secondary);
+            transition: all 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .token-node::after {
+            content: attr(data-word);
+            position: absolute;
+            top: 25px;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+            font-weight: 600;
+            background: var(--bg-card);
+            padding: 2px 8px;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+            pointer-events: none;
+        }
+
+        .token-node:hover {
+            transform: translate(-50%, -50%) scale(1.5);
+            box-shadow: 0 0 30px var(--secondary);
+        }
+
+        .token-connection {
+            position: absolute;
+            background: rgba(255, 101, 132, 0.3);
+            height: 2px;
+            transform-origin: left center;
+            z-index: 5;
+            transition: all 0.5s ease;
+        }
+
+        .info-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 1.5rem;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 900px;
+            min-height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        /* Poll Section */
+        #poll-section {
+            width: 100%;
+            max-width: 800px;
+            background: var(--bg-card);
+            padding: 3rem;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+
+        .poll-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .poll-btn {
+            background: var(--bg-card-alt);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .poll-btn:hover {
+            background: rgba(108, 99, 255, 0.1);
+            border-color: var(--primary);
+        }
+
+        .poll-btn.selected {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .completion-msg {
+            color: var(--success);
+            margin-top: 1rem;
+            font-weight: 600;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(108, 99, 255, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(108, 99, 255, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(108, 99, 255, 0); }
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .nav-left { display: none; }
+            h1 { font-size: 2rem; }
+            .surprising-fact { padding: 1rem; font-size: 1rem; }
+            .vector-space-container { height: 350px; }
+            #poll-section { padding: 1.5rem; }
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="nav-left">Attention in transformers, step-by-step</div>
+        <div class="nav-center">1/8: The Magic of Contextual Meaning</div>
+        <div class="nav-links">
+            <a href="../index.html">Prev</a>
+            <a href="../index.html">Home</a>
+            <a href="../chapter_02/index.html">Next</a>
+        </div>
+    </nav>
+
+    <section id="hero">
+        <canvas id="particles"></canvas>
+        <div class="hero-content">
+            <h1>The Magic of <br><span class="highlight">Contextual Meaning</span></h1>
+            <p style="margin: 0 auto;">Before an AI can understand a sentence, it must translate words into a landscape of numbers.</p>
+            
+            <div class="surprising-fact">
+                <strong>Think about it:</strong> How does an AI know the difference between a river <em>bank</em> and a <em>bank</em> vault?<br><br>
+                The secret isn't in the word itself—it's in the mathematical space between the words.
+            </div>
+
+            <button class="btn" id="begin-btn">Enter the Vector Space</button>
+        </div>
+    </section>
+
+    <section id="interactive-section" class="hidden">
+        <h2>Static Embeddings</h2>
+        <p>In the high-dimensional space of a Transformer, directions carry semantic meaning. Click the nodes below to see their static, generic dictionary definitions before they gather context.</p>
+
+        <div class="vector-space-container" id="vector-space">
+            <div class="grid-lines"></div>
+            <div class="axis-label axis-y">← Masculine / Feminine →</div>
+            <div class="axis-label axis-x">← Royalty →</div>
+            <!-- Tokens injected by JS -->
+        </div>
+
+        <div class="info-panel" id="info-panel">
+            <p style="margin:0; font-size: 1.2rem;">Click a glowing token to reveal its static embedding data.</p>
+        </div>
+
+        <section id="poll-section">
+            <h2>Curiosity Poll</h2>
+            <p>Based on what you know so far, what do you think is the hardest part for an AI to model about human language?</p>
+            <div class="poll-options">
+                <button class="poll-btn">Sarcasm & Tone</button>
+                <button class="poll-btn">Multiple Meanings</button>
+                <button class="poll-btn">Cultural Slang</button>
+            </div>
+            <div class="completion-msg" id="completion-msg">Great thought! Chapter completed. Proceed to the next chapter.</div>
+        </section>
+    </section>
+
+    <script>
+        // Particle Background Logic
+        const canvas = document.getElementById('particles');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let particles = [];
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.size = Math.random() * 2 + 0.5;
+                this.vx = (Math.random() - 0.5) * 0.5;
+                this.vy = (Math.random() - 0.5) * 0.5;
+                this.baseAlpha = Math.random() * 0.5 + 0.1;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                if (this.x < 0 || this.x > width) this.vx *= -1;
+                if (this.y < 0 || this.y > height) this.vy *= -1;
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(108, 99, 255, ${this.baseAlpha})`;
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            resize();
+            particles = [];
+            for (let i = 0; i < 100; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, width, height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animateParticles);
+        }
+
+        window.addEventListener('resize', resize);
+        initParticles();
+        animateParticles();
+
+        // Reveal Interactive Section
+        const beginBtn = document.getElementById('begin-btn');
+        const interactiveSection = document.getElementById('interactive-section');
+        
+        beginBtn.addEventListener('click', () => {
+            interactiveSection.classList.remove('hidden');
+            // Give layout a tick to render before fading in
+            setTimeout(() => {
+                interactiveSection.style.display = 'flex';
+                interactiveSection.style.opacity = 1;
+                window.scrollTo({
+                    top: interactiveSection.offsetTop - 60,
+                    behavior: 'smooth'
+                });
+                renderTokens();
+            }, 50);
+        });
+
+        // Vector Space Logic
+        const tokens = [
+            { id: 'king', word: 'King', x: 70, y: 20, desc: '<strong>King</strong><br>Generic Embedding: A male monarch. Vector heavily weighted towards [Royalty, Masculine].' },
+            { id: 'queen', word: 'Queen', x: 70, y: 80, desc: '<strong>Queen</strong><br>Generic Embedding: A female monarch. Vector heavily weighted towards [Royalty, Feminine].' },
+            { id: 'man', word: 'Man', x: 20, y: 20, desc: '<strong>Man</strong><br>Generic Embedding: An adult male. Vector heavily weighted towards [Common, Masculine].' },
+            { id: 'woman', word: 'Woman', x: 20, y: 80, desc: '<strong>Woman</strong><br>Generic Embedding: An adult female. Vector heavily weighted towards [Common, Feminine].' }
+        ];
+
+        const vectorSpace = document.getElementById('vector-space');
+        const infoPanel = document.getElementById('info-panel');
+
+        function renderTokens() {
+            // Clear previous (except grid/labels)
+            const nodes = vectorSpace.querySelectorAll('.token-node, .token-connection');
+            nodes.forEach(n => n.remove());
+
+            // Draw connections to show semantic relationships (King -> Man, Queen -> Woman, King -> Queen)
+            drawConnection(tokens[0], tokens[2]); // King to Man
+            drawConnection(tokens[1], tokens[3]); // Queen to Woman
+            drawConnection(tokens[0], tokens[1]); // King to Queen
+            drawConnection(tokens[2], tokens[3]); // Man to Woman
+
+            tokens.forEach(t => {
+                const node = document.createElement('div');
+                node.className = 'token-node';
+                node.style.left = `${t.x}%`;
+                node.style.top = `${t.y}%`;
+                node.setAttribute('data-word', t.word);
+                
+                node.addEventListener('click', () => {
+                    infoPanel.innerHTML = `<p style="margin:0; font-size: 1.1rem; color: var(--text-primary);">${t.desc}</p>`;
+                    
+                    // Visual feedback
+                    document.querySelectorAll('.token-node').forEach(n => n.style.boxShadow = '0 0 15px var(--secondary)');
+                    node.style.boxShadow = '0 0 40px var(--info)';
+                    node.style.background = 'var(--info)';
+                    setTimeout(() => {
+                        node.style.background = 'var(--secondary)';
+                    }, 500);
+                });
+
+                vectorSpace.appendChild(node);
+            });
+        }
+
+        function drawConnection(t1, t2) {
+            const line = document.createElement('div');
+            line.className = 'token-connection';
+            
+            // Calculate distance and angle (assuming percentage coordinates mapped to a square-ish box for visual proxy)
+            const dx = t2.x - t1.x;
+            const dy = t2.y - t1.y;
+            const length = Math.sqrt(dx*dx + dy*dy);
+            const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+
+            line.style.width = `${length}%`;
+            line.style.left = `${t1.x}%`;
+            line.style.top = `${t1.y}%`;
+            line.style.transform = `rotate(${angle}deg)`;
+
+            vectorSpace.appendChild(line);
+        }
+
+        // Poll & Completion Logic
+        const pollBtns = document.querySelectorAll('.poll-btn');
+        const completionMsg = document.getElementById('completion-msg');
+
+        pollBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                pollBtns.forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                
+                // Mark chapter complete
+                localStorage.setItem('completed_eMlx5fFNoYc_ch1', 'true');
+                
+                completionMsg.style.opacity = 1;
+            });
+        });
+
+        // Check if already completed on load
+        if (localStorage.getItem('completed_eMlx5fFNoYc_ch1') === 'true') {
+            // Optional: visual indication that it's completed if revisiting
+        }
+    </script>
+</body>
+</html>

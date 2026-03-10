@@ -1,0 +1,530 @@
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Uncovering the Meaning of 'Mole' | Deep Learning Chapter 6</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-color: #0F0F1A;
+    --card-bg: #1A1A2E;
+    --card-bg-alt: #16213E;
+    --border-color: rgba(108,99,255,0.2);
+    --text-primary: #E8E8FF;
+    --text-muted: #8888AA;
+    --primary: #6C63FF;
+    --secondary: #FF6584;
+    --success: #43E97B;
+    --warning: #FFD93D;
+    --danger: #FF6B6B;
+    --info: #4ECDC4;
+    --font-family: 'Inter', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    background-color: var(--bg-color);
+    color: var(--text-primary);
+    font-family: var(--font-family);
+    line-height: 1.6;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+
+  /* Navigation */
+  nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 2rem;
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--border-color);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .nav-title { font-weight: 600; color: var(--text-primary); font-size: 0.9rem; }
+  .nav-title span { color: var(--text-muted); font-weight: 400; }
+  .nav-links { display: flex; gap: 1rem; }
+  .nav-links a {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.9rem;
+    transition: color 0.3s;
+    padding: 0.5rem 1rem;
+    border-radius: 4px;
+    background: var(--card-bg-alt);
+  }
+  .nav-links a:hover { color: var(--primary); }
+  .nav-links a.disabled {
+    opacity: 0.5; pointer-events: none;
+  }
+  .nav-links a.next-btn.unlocked {
+    background: var(--primary);
+    color: #fff;
+    box-shadow: 0 0 10px var(--primary);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(108,99,255, 0.4); }
+    70% { box-shadow: 0 0 0 10px rgba(108,99,255, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(108,99,255, 0); }
+  }
+
+  /* Main Layout */
+  main {
+    flex: 1;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  header h1 {
+    font-size: 2.5rem;
+    color: var(--primary);
+    margin-bottom: 0.5rem;
+  }
+  header p {
+    color: var(--text-muted);
+    font-size: 1.1rem;
+    max-width: 800px;
+  }
+
+  /* Interactive Area */
+  .explore-board {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+  
+  @media (max-width: 768px) {
+    .explore-board { grid-template-columns: 1fr; }
+  }
+
+  /* Left Side: Sentences & Drag */
+  .interaction-panel {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  .draggable-source {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.5rem;
+    background: var(--card-bg-alt);
+    border-radius: 8px;
+    border: 2px dashed var(--border-color);
+  }
+
+  .word-chip {
+    background: var(--primary);
+    color: white;
+    padding: 0.5rem 1.5rem;
+    border-radius: 20px;
+    font-weight: 600;
+    font-size: 1.2rem;
+    cursor: grab;
+    user-select: none;
+    box-shadow: 0 4px 15px rgba(108,99,255,0.4);
+    touch-action: none;
+    position: relative;
+    z-index: 10;
+  }
+  .word-chip:active { cursor: grabbing; }
+
+  .sentences {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .sentence-card {
+    background: var(--card-bg-alt);
+    padding: 1.5rem;
+    border-radius: 8px;
+    font-size: 1.1rem;
+    border: 1px solid var(--border-color);
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    position: relative;
+  }
+  .sentence-card.completed {
+    border-color: var(--success);
+    box-shadow: 0 0 10px rgba(67, 233, 123, 0.2);
+  }
+
+  .drop-zone {
+    display: inline-block;
+    min-width: 80px;
+    height: 40px;
+    border: 2px dashed var(--text-muted);
+    border-radius: 20px;
+    vertical-align: middle;
+    transition: all 0.3s;
+    background: rgba(0,0,0,0.2);
+  }
+  .drop-zone.hover {
+    border-color: var(--secondary);
+    background: rgba(255, 101, 132, 0.1);
+  }
+  .drop-zone.filled {
+    border: none;
+    background: transparent;
+  }
+
+  /* Right Side: Vector Visualization */
+  .viz-panel {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    height: 100%;
+  }
+
+  .svg-container {
+    width: 100%;
+    max-width: 350px;
+    aspect-ratio: 1;
+    background: var(--card-bg-alt);
+    border-radius: 50%;
+    border: 1px solid var(--border-color);
+    position: relative;
+  }
+
+  svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .axis { stroke: var(--text-muted); stroke-width: 2; stroke-dasharray: 4; opacity: 0.3; }
+  .vector-base { stroke: var(--text-muted); stroke-width: 4; stroke-linecap: round; }
+  .vector-update { stroke: var(--secondary); stroke-width: 4; stroke-linecap: round; opacity: 0; transition: all 0.5s ease; }
+  .vector-final { stroke: var(--success); stroke-width: 6; stroke-linecap: round; transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  
+  .viz-info {
+    text-align: center;
+    min-height: 80px;
+  }
+  .viz-info h3 { color: var(--info); margin-bottom: 0.5rem; }
+  .viz-info p { color: var(--text-muted); font-size: 0.95rem; }
+
+  /* Scratchpad */
+  .scratchpad {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-top: 2rem;
+  }
+  .scratchpad h3 { color: var(--primary); margin-bottom: 1rem; font-size: 1.2rem; }
+  .scratchpad textarea {
+    width: 100%;
+    background: var(--bg-color);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    color: var(--text-primary);
+    padding: 1rem;
+    font-family: var(--font-family);
+    min-height: 100px;
+    resize: vertical;
+  }
+  .scratchpad textarea:focus { outline: none; border-color: var(--primary); }
+
+  /* Info Tooltips */
+  .tooltip {
+    position: absolute;
+    bottom: 100%; left: 50%; transform: translateX(-50%);
+    background: var(--info); color: #000;
+    padding: 0.5rem 1rem; border-radius: 4px;
+    font-size: 0.8rem; font-weight: 600;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.3s;
+    white-space: nowrap;
+    margin-bottom: 10px;
+  }
+  .sentence-card:hover .tooltip.discovered { opacity: 1; }
+  .tooltip::after {
+    content: ''; position: absolute; top: 100%; left: 50%; margin-left: -5px;
+    border-width: 5px; border-style: solid; border-color: var(--info) transparent transparent transparent;
+  }
+
+  .hidden { display: none !important; }
+
+</style>
+</head>
+<body>
+
+  <nav>
+    <div class="nav-title">Deep Learning <span>| Chapter 2 of 8</span></div>
+    <div class="nav-links">
+      <a href="../chapter_01/index.html">Prev</a>
+      <a href="../index.html">Home</a>
+      <a href="../chapter_03/index.html" id="next-btn" class="next-btn disabled">Next Chapter</a>
+    </div>
+  </nav>
+
+  <main>
+    <header>
+      <h1>Uncovering the Meaning of 'Mole'</h1>
+      <p>A single word can have vastly different vector representations depending on its surrounding text. Drag the generic embedding of the word <strong>'mole'</strong> into the different contexts to see how the attention mechanism updates its meaning in the vector space.</p>
+    </header>
+
+    <div class="explore-board">
+      
+      <!-- Interaction Panel -->
+      <div class="interaction-panel">
+        <div class="draggable-source" id="source-container">
+          <p style="color: var(--text-muted); font-size: 0.9rem;">Generic Embedding</p>
+          <div id="word-mole" class="word-chip">mole</div>
+        </div>
+
+        <div class="sentences">
+          <div class="sentence-card" id="card-animal">
+            <div class="tooltip" id="tip-animal">Adds 'Animal' features</div>
+            <span>American shrew</span>
+            <div class="drop-zone" data-target="animal"></div>
+          </div>
+          
+          <div class="sentence-card" id="card-chem">
+            <div class="tooltip" id="tip-chem">Adds 'Chemistry' features</div>
+            <span>one</span>
+            <div class="drop-zone" data-target="chem"></div>
+            <span>of carbon dioxide</span>
+          </div>
+
+          <div class="sentence-card" id="card-skin">
+            <div class="tooltip" id="tip-skin">Adds 'Medical/Skin' features</div>
+            <span>take a biopsy of the</span>
+            <div class="drop-zone" data-target="skin"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visualization Panel -->
+      <div class="viz-panel">
+        <div class="svg-container">
+          <svg viewBox="-100 -100 200 200">
+            <defs>
+              <marker id="arrow-base" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--text-muted)" />
+              </marker>
+              <marker id="arrow-final" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--success)" />
+              </marker>
+            </defs>
+            <!-- Grid lines -->
+            <line x1="-100" y1="0" x2="100" y2="0" class="axis" />
+            <line x1="0" y1="-100" x2="0" y2="100" class="axis" />
+            
+            <!-- Base Vector (Generic "Mole") -->
+            <line x1="0" y1="0" x2="0" y2="-40" class="vector-base" marker-end="url(#arrow-base)" />
+            
+            <!-- Context Update Vector -->
+            <line id="vec-update" x1="0" y1="-40" x2="0" y2="-40" class="vector-update" />
+
+            <!-- Final Contextualized Vector -->
+            <line id="vec-final" x1="0" y1="0" x2="0" y2="-40" class="vector-final" marker-end="url(#arrow-final)" />
+          </svg>
+        </div>
+        <div class="viz-info">
+          <h3 id="viz-title">Generic Embedding Space</h3>
+          <p id="viz-desc">Before attention, "mole" points to a generic base concept, holding ambiguous potential.</p>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Scratchpad -->
+    <div class="scratchpad">
+      <h3>Detective's Scratchpad</h3>
+      <p style="color:var(--text-muted); margin-bottom: 0.5rem; font-size:0.9rem;">What did you notice about how the context words affect the target word's vector?</p>
+      <textarea id="notes" placeholder="Type your observations here..."></textarea>
+    </div>
+
+  </main>
+
+<script>
+  // Configuration
+  const storageKey = "completed_eMlx5fFNoYc_ch2";
+  const state = { animal: false, chem: false, skin: false };
+  
+  // DOM Elements
+  const chip = document.getElementById('word-mole');
+  const dropZones = document.querySelectorAll('.drop-zone');
+  const vecUpdate = document.getElementById('vec-update');
+  const vecFinal = document.getElementById('vec-final');
+  const vizTitle = document.getElementById('viz-title');
+  const vizDesc = document.getElementById('viz-desc');
+  const nextBtn = document.getElementById('next-btn');
+  const sourceContainer = document.getElementById('source-container');
+
+  // Vector definitions
+  const vectors = {
+    base: { x: 0, y: -40 },
+    animal: { dx: -40, dy: -20, title: "Animal Context", desc: "The words 'American shrew' pass information to 'mole', pulling its vector towards the 'animal/mammal' region of the embedding space." },
+    chem: { dx: 50, dy: -20, title: "Chemistry Context", desc: "The words 'one' and 'carbon dioxide' pull the vector towards mathematical and chemical concepts." },
+    skin: { dx: 30, dy: 50, title: "Medical Context", desc: "The words 'biopsy' drastically shift the vector towards dermatology and anatomical terms." }
+  };
+
+  // Custom Drag & Drop Logic (Touch & Mouse friendly)
+  let isDragging = false;
+  let currentX;
+  let currentY;
+  let initialX;
+  let initialY;
+  let xOffset = 0;
+  let yOffset = 0;
+  let activeDropZone = null;
+
+  chip.addEventListener('pointerdown', dragStart);
+  window.addEventListener('pointerup', dragEnd);
+  window.addEventListener('pointermove', drag);
+
+  function dragStart(e) {
+    initialX = e.clientX - xOffset;
+    initialY = e.clientY - yOffset;
+    if (e.target === chip) {
+      isDragging = true;
+      chip.style.transition = 'none';
+      chip.style.zIndex = 1000;
+    }
+  }
+
+  function drag(e) {
+    if (isDragging) {
+      e.preventDefault();
+      currentX = e.clientX - initialX;
+      currentY = e.clientY - initialY;
+      xOffset = currentX;
+      yOffset = currentY;
+      setTranslate(currentX, currentY, chip);
+
+      // Check drop zones
+      activeDropZone = null;
+      dropZones.forEach(zone => {
+        if(zone.classList.contains('filled')) return;
+        const rect = zone.getBoundingClientRect();
+        if (e.clientX > rect.left && e.clientX < rect.right && e.clientY > rect.top && e.clientY < rect.bottom) {
+          zone.classList.add('hover');
+          activeDropZone = zone;
+        } else {
+          zone.classList.remove('hover');
+        }
+      });
+    }
+  }
+
+  function dragEnd(e) {
+    initialX = currentX;
+    initialY = currentY;
+    if (!isDragging) return;
+    isDragging = false;
+
+    if (activeDropZone) {
+      handleDrop(activeDropZone);
+    }
+
+    // Reset chip position
+    chip.style.transition = 'transform 0.3s ease';
+    setTranslate(0, 0, chip);
+    xOffset = 0;
+    yOffset = 0;
+    
+    dropZones.forEach(z => z.classList.remove('hover'));
+  }
+
+  function setTranslate(xPos, yPos, el) {
+    el.style.transform = `translate3d(${xPos}px, ${yPos}px, 0)`;
+  }
+
+  function handleDrop(zone) {
+    const target = zone.getAttribute('data-target');
+    
+    // Fill zone visually (clone the chip)
+    const clone = chip.cloneNode(true);
+    clone.style.transform = 'none';
+    clone.style.cursor = 'default';
+    clone.style.padding = '0.2rem 1rem';
+    clone.style.fontSize = '1rem';
+    zone.innerHTML = '';
+    zone.appendChild(clone);
+    zone.classList.add('filled');
+    
+    document.getElementById(`card-${target}`).classList.add('completed');
+    document.getElementById(`tip-${target}`).classList.add('discovered');
+
+    // Update state
+    state[target] = true;
+    updateVisualization(target);
+    checkCompletion();
+  }
+
+  function updateVisualization(target) {
+    const v = vectors[target];
+    const finalX = vectors.base.x + v.dx;
+    const finalY = vectors.base.y + v.dy;
+
+    // Animate Update Vector
+    vecUpdate.setAttribute('x1', vectors.base.x);
+    vecUpdate.setAttribute('y1', vectors.base.y);
+    vecUpdate.setAttribute('x2', finalX);
+    vecUpdate.setAttribute('y2', finalY);
+    vecUpdate.style.opacity = 1;
+
+    // Animate Final Vector
+    vecFinal.setAttribute('x2', finalX);
+    vecFinal.setAttribute('y2', finalY);
+
+    // Update Text
+    vizTitle.innerText = v.title;
+    vizDesc.innerText = v.desc;
+  }
+
+  function checkCompletion() {
+    if (state.animal && state.chem && state.skin) {
+      localStorage.setItem(storageKey, "true");
+      nextBtn.classList.remove('disabled');
+      nextBtn.classList.add('unlocked');
+      sourceContainer.innerHTML = '<p style="color: var(--success); text-align:center; font-weight:600;">All contexts explored!<br>The Attention mechanism calculates exactly how much to shift the base vector.</p>';
+    }
+  }
+
+  // Init scratchpad
+  const notes = document.getElementById('notes');
+  const savedNotes = localStorage.getItem(storageKey + "_notes");
+  if(savedNotes) notes.value = savedNotes;
+  notes.addEventListener('input', (e) => {
+    localStorage.setItem(storageKey + "_notes", e.target.value);
+  });
+
+  // Check initial state
+  if(localStorage.getItem(storageKey) === "true") {
+    nextBtn.classList.remove('disabled');
+  }
+
+</script>
+</body>
+</html>
