@@ -7,12 +7,26 @@
  * inline). It's a fallback for already-generated content.
  */
 (function () {
-  // marked — render elements with data-md attribute or .markdown class
+  // marked — render explicit containers, then auto-detect raw markdown in leaf nodes
   function renderMarkdown() {
     if (typeof marked === 'undefined') return;
+
+    // Explicit containers
     document.querySelectorAll('[data-md], .markdown').forEach(el => {
-      const src = el.dataset.md || el.textContent;
-      el.innerHTML = marked.parse(src);
+      el.innerHTML = marked.parse(el.dataset.md || el.textContent);
+    });
+
+    // Auto-detect: leaf elements whose text contains markdown syntax
+    const MD_PATTERN = /(\*\*|__|\*[^*]|_[^_]|`[^`]|\[.+?\]\()/;
+    document.querySelectorAll('p, li, td, th, span, div').forEach(el => {
+      if (el.children.length > 0) return;
+      const text = el.textContent || '';
+      if (!MD_PATTERN.test(text)) return;
+      let rendered = marked.parse(text).trim();
+      if (rendered.startsWith('<p>') && rendered.endsWith('</p>')) {
+        rendered = rendered.slice(3, -4);
+      }
+      el.innerHTML = rendered;
     });
   }
 

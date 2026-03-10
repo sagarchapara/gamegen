@@ -44,6 +44,12 @@ def get_api_key() -> str:
     return key
 
 
+def make_storage():
+    from modules.storage import LocalFileStorage
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    return LocalFileStorage(OUTPUT_DIR)
+
+
 def cli_generate(args):
     """Run the pipeline directly from the CLI with a live console progress log."""
     from modules.pipeline import run as pipeline_run
@@ -62,7 +68,7 @@ def cli_generate(args):
 
     summary = pipeline_run(
         youtube_url=args.url,
-        output_base_dir=OUTPUT_DIR,
+        storage=make_storage(),
         gemini_api_key=get_api_key(),
         model=args.model,
         max_workers=args.workers,
@@ -80,7 +86,6 @@ def cli_generate(args):
 def cli_serve(args):
     from modules.server import run_server
 
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     url = f"http://{args.host}:{args.port}"
     print(f"\n  LearnQuest dashboard → {url}\n")
 
@@ -88,13 +93,13 @@ def cli_serve(args):
         webbrowser.open(url)
 
     run_server(
-        output_base_dir=OUTPUT_DIR,
+        storage=make_storage(),
         gemini_api_key=os.environ.get("GEMINI_API_KEY", ""),
         model=args.model,
         max_workers=args.workers,
         host=args.host,
         port=args.port,
-        debug=args.debug,
+        uvicorn_workers=args.uvicorn_workers,
     )
 
 
@@ -107,11 +112,11 @@ def parse_args():
     p.add_argument("--serve",   action="store_true",  help="Start the web dashboard")
     p.add_argument("--port",    type=int, default=5000)
     p.add_argument("--host",    default="127.0.0.1")
-    p.add_argument("--workers", type=int, default=4,  help="Parallel HTML generation workers")
-    p.add_argument("--model",   default="gemini-3.1-pro-preview")
-    p.add_argument("--force",   action="store_true",  help="Re-generate even if cached")
-    p.add_argument("--open",    action="store_true",  dest="open_browser")
-    p.add_argument("--debug",   action="store_true",  help="Flask debug mode")
+    p.add_argument("--workers",         type=int, default=4,  help="Parallel HTML generation workers")
+    p.add_argument("--uvicorn-workers", type=int, default=1,  dest="uvicorn_workers", help="Uvicorn server worker processes")
+    p.add_argument("--model",           default="gemini-2.5-pro-preview-03-25")
+    p.add_argument("--force",           action="store_true",  help="Re-generate even if cached")
+    p.add_argument("--open",            action="store_true",  dest="open_browser")
     return p.parse_args()
 
 
