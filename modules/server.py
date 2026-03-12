@@ -139,6 +139,19 @@ class GenerateRequest(BaseModel):
     force: bool = False
 
 
+class AdaptiveStartRequest(BaseModel):
+    topic: str
+
+
+class AdaptiveNextRequest(BaseModel):
+    session_id:       str
+    correct:          bool
+    answer:           str
+    score:            int
+    concepts_taught:  list[str] = []
+    session_plan:     str = ""
+
+
 # ─── App factory ─────────────────────────────────────────────────────────────
 
 def create_app(
@@ -231,6 +244,80 @@ def create_app(
         if not job:
             raise HTTPException(status_code=404)
         return _job_public(job)
+
+    # ── Adaptive Game API ──────────────────────────────────────────────────
+
+    @app.post("/api/adaptive/start")
+    async def api_adaptive_start(body: AdaptiveStartRequest):
+        if not body.topic.strip():
+            raise HTTPException(status_code=400, detail="topic is required")
+        if not gemini_api_key:
+            raise HTTPException(status_code=500, detail="GEMINI_API_KEY not configured")
+
+        from google import genai
+        from modules import adaptive_game
+
+        client  = genai.Client(api_key=gemini_api_key)
+        session = adaptive_game.create_session(body.topic.strip())
+
+        loop = asyncio.get_event_loop()
+        html = await loop.run_in_executor(
+            None,
+            lambda: adaptive_game.generate_challenge_html(client, session, adaptive_game.ADAPTIVE_MODEL),
+        )
+
+        return {
+            "session_id":       session["session_id"],
+            "challenge_number": session["challenge_number"],
+            "total_challenges": adaptive_game.TOTAL_CHALLENGES,
+            "difficulty":       session["current_difficulty"],
+            "html":             html,
+        }
+
+    @app.post("/api/adaptive/next")
+    async def api_adaptive_next(body: AdaptiveNextRequest):
+        from google import genai
+        from modules import adaptive_game
+
+        session = adaptive_game.get_session(body.session_id)
+        if not session:
+            raise HTTPException(status_code=404, detail="session not found")
+
+        adaptive_game.record_answer(
+            session,
+            body.correct,
+            body.answer,
+            body.score,
+            concepts_taught=body.concepts_taught,
+            session_plan=body.session_plan,
+        )
+
+        if session["complete"]:
+            return {
+                "complete":         True,
+                "score":            session["score"],
+                "total_correct":    session["total_correct"],
+                "total_challenges": adaptive_game.TOTAL_CHALLENGES,
+                "html":             None,
+            }
+
+        client = genai.Client(api_key=gemini_api_key)
+        loop   = asyncio.get_event_loop()
+        html   = await loop.run_in_executor(
+            None,
+            lambda: adaptive_game.generate_challenge_html(client, session, adaptive_game.ADAPTIVE_MODEL),
+        )
+
+        return {
+            "complete":         False,
+            "session_id":       session["session_id"],
+            "challenge_number": session["challenge_number"],
+            "total_challenges": adaptive_game.TOTAL_CHALLENGES,
+            "difficulty":       session["current_difficulty"],
+            "score":            session["score"],
+            "total_correct":    session["total_correct"],
+            "html":             html,
+        }
 
     # ── Courses API ────────────────────────────────────────────────────────
 

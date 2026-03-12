@@ -120,15 +120,20 @@ TECHNICAL REQUIREMENTS
      • KaTeX (math)  : https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css
                        https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js
                        https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js
-     • marked.js     : https://cdn.jsdelivr.net/npm/marked@9/marked.min.js
 
-2. ALWAYS include KaTeX and marked.js — every chapter may contain math or markdown.
-   Initialise them at the bottom of <body>:
-     • marked : render markdown first — element.innerHTML = marked.parse(source)
-     • KaTeX  : then call renderMathInElement(document.body, { delimiters: [
+2. ALWAYS include KaTeX — every chapter may contain math.
+   Initialise at the bottom of <body>:
+     • KaTeX  : renderMathInElement(document.body, { delimiters: [
                   {left:"$$",right:"$$",display:true}, {left:"$",right:"$",display:false},
                   {left:"\\(",right:"\\)",display:false}, {left:"\\[",right:"\\]",display:true}
                 ], throwOnError: false });
+
+   CRITICAL — never write markdown syntax inside HTML. Use proper HTML tags:
+     • Bold   → <strong>text</strong>   NOT **text**
+     • Italic → <em>text</em>           NOT *text*
+     • Code   → <code>text</code>       NOT `text`
+     • Lists  → <ul><li>…</li></ul>     NOT - item or * item
+   The page is HTML, not markdown. Markdown syntax will appear as raw characters.
 
 3. Pacing — use whatever flow feels right: all visible and scrollable, accordion sections,
    step-by-step unlock, or tabbed. The key is the learner feels guided, not overwhelmed.

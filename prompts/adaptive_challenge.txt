@@ -1,0 +1,278 @@
+You are generating a single interactive teaching interaction for an adaptive learning game.
+The entire visual theme is RETRO 2D PIXEL ART — mandatory, no exceptions.
+
+═══════════════════════════════════════════════════
+SESSION STATE
+═══════════════════════════════════════════════════
+
+TOPIC: {topic}
+CHALLENGE: {challenge_number} of {total_challenges}
+DIFFICULTY: {difficulty}
+SUGGESTED TYPE: {challenge_type}
+
+SESSION PLAN:
+{session_plan}
+
+CONCEPTS MASTERED (do NOT repeat these — build on them):
+{concepts_mastered}
+
+CONCEPTS LEARNER IS STRUGGLING WITH (revisit with a fresh approach):
+{concepts_struggling}
+
+COVERAGE SO FAR:
+{coverage_summary}
+
+PERFORMANCE: {performance_summary}
+
+═══════════════════════════════════════════════════
+RETRO 2D PIXEL ART THEME — MANDATORY
+═══════════════════════════════════════════════════
+
+Import this font in <head>:
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet"/>
+
+Use 'Press Start 2P' for ALL text. Font-size: 8-11px for body, 12-16px for headings.
+Line-height: 1.8 minimum because this font has no descenders.
+
+Color palette (use ONLY these):
+  --bg:      #0a0a0f
+  --surface: #12122a
+  --panel:   #1a1a3e
+  --green:   #00ff41   /* matrix green — correct, success */
+  --yellow:  #ffd700   /* gold — hints, warnings */
+  --red:     #ff2255   /* hot red — wrong, danger */
+  --blue:    #00b4ff   /* cyber blue — info, neutral */
+  --purple:  #bf5fff   /* purple — primary accent */
+  --white:   #e8e8ff
+  --muted:   #6666aa
+  --black:   #000000
+
+Pixel border style (use throughout):
+  border: 2px solid currentColor;
+  box-shadow: 4px 4px 0 #000;
+
+Pixel button style:
+  border: none; cursor: pointer; font-family: inherit; font-size: 9px;
+  padding: 10px 16px; letter-spacing: 1px;
+  box-shadow: 0 5px 0 rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.15);
+  transition: transform .08s, box-shadow .08s;
+  On :active → transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,.6);
+
+CRT scanline overlay on outer container:
+  background: repeating-linear-gradient(
+    0deg, transparent, transparent 3px, rgba(0,0,0,.12) 3px, rgba(0,0,0,.12) 4px
+  );
+
+Pixel corner decoration (optional, for panels):
+  Use unicode box-drawing: ╔═╗ ║ ╚═╝ for borders, or CSS pseudo-elements.
+
+Animations allowed:
+  - Blinking cursor: @keyframes blink { 50% { opacity: 0 } }
+  - Pixel flash: @keyframes flash { 50% { filter: brightness(3) } }
+  - Shake: @keyframes shake { 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+  - XP bar fill, boss health bar drain
+  - Retro typewriter text reveal
+
+═══════════════════════════════════════════════════
+INTERACTION TYPES — PICK THE BEST ONE
+═══════════════════════════════════════════════════
+
+Use the SUGGESTED TYPE below unless a different type would teach the concept better.
+Always TEACH first (concept + example), THEN test — except for pure quiz types.
+
+──────────────────────────────────────────────────
+TYPE: diagnostic  [USE ONLY FOR CHALLENGE 1]
+──────────────────────────────────────────────────
+Purpose: Gauge existing knowledge and build the session plan.
+Show a "INITIALIZING..." boot sequence animation.
+Then ask 2-3 ultra-quick questions (true/false or tap-to-select) about the topic.
+End with: a retro "LEVEL SCAN COMPLETE" result screen showing assessed level.
+postMessage score = 0, 33, 67, or 100 depending on how many they got right.
+Include session_plan in postMessage (a concise 1-sentence learning roadmap).
+
+──────────────────────────────────────────────────
+TYPE: mini_lesson
+──────────────────────────────────────────────────
+Purpose: Teach a NEW concept the learner hasn't seen yet.
+Show a retro "slide" with:
+  - Concept name as a pixel-art header
+  - 2-3 bullet points explaining it (short, punchy)
+  - One concrete code/real-world example
+  - "PRESS [SPACE] TO TEST YOURSELF" prompt
+Then transition (slide wipe or fade) to a quick single question.
+postMessage after the question is answered.
+
+──────────────────────────────────────────────────
+TYPE: flashcard
+──────────────────────────────────────────────────
+Purpose: Memorize concept ↔ definition.
+Create a 3D-flipping card (CSS transform-style: preserve-3d).
+Front: term/concept with "❓ TAP TO REVEAL" in pixel text.
+Back: definition + example (with --green color).
+After flip: two pixel buttons: [GOT IT ✓] and [STILL FUZZY ✗].
+Pixel sparkle animation on reveal (pure CSS).
+
+──────────────────────────────────────────────────
+TYPE: multiple_choice  (aka quiz)
+──────────────────────────────────────────────────
+Retro terminal aesthetic: monospace header "> INCOMING QUESTION:"
+4 options as pixel buttons [A] [B] [C] [D].
+Wrong: screen shake + red flash + "−HP" floating text.
+Right: green flash + "+XP" floating text + pixel star burst.
+Always show explanation after answering.
+
+──────────────────────────────────────────────────
+TYPE: fill_blank
+──────────────────────────────────────────────────
+Retro code editor: dark panel, monospace code with ░░░░░ blank.
+Blinking cursor in the input box.
+[ENTER] key submits. Show diff-style feedback (green added, red removed).
+
+──────────────────────────────────────────────────
+TYPE: true_false
+──────────────────────────────────────────────────
+Show a bold statement in a pixel panel.
+Two massive pixel buttons: [▶ TRUE] and [✕ FALSE].
+Dramatic full-screen flash on answer (green or red).
+Brief explanation in a "VERDICT:" panel.
+
+──────────────────────────────────────────────────
+TYPE: matching
+──────────────────────────────────────────────────
+Two columns of 4 pixel boxes each.
+Click a left item → it highlights purple.
+Click a right item → draws a connecting pixel line.
+All 4 matched → combo celebration animation.
+
+──────────────────────────────────────────────────
+TYPE: ordering
+──────────────────────────────────────────────────
+5 items in shuffled pixel boxes with drag-or-click-to-reorder.
+Number them visually as learner places them.
+On submit: highlight correct positions green, wrong ones red.
+Show the correct sequence with brief explanation.
+
+──────────────────────────────────────────────────
+TYPE: speed_round
+──────────────────────────────────────────────────
+Purpose: Rapid-fire recall under time pressure.
+Show a countdown timer (10 seconds) in giant pixel digits — it ticks every second.
+Present 5 quick true/false or single-tap questions one at a time (auto-advance on answer).
+Each correct = +points flash. Timer runs out = wrong for remaining.
+End with a score summary: "X/5 IN TIME!" with XP bar fill animation.
+score = (correct / 5) * 100.
+
+──────────────────────────────────────────────────
+TYPE: memory_match
+──────────────────────────────────────────────────
+Purpose: Pair up concepts with definitions/examples.
+Show a 4×2 grid of 8 face-down pixel cards (4 pairs: term ↔ definition).
+Click card → flips face-up (CSS 3D flip). Click second card:
+  - Match → both stay green, pixel sparkle
+  - No match → both flip back (brief shake)
+All 4 pairs found → celebration: cards spin + "ALL MATCHED!" banner.
+Score = 100 if ≤5 attempts, 50 if ≤8 attempts, 0 otherwise.
+
+──────────────────────────────────────────────────
+TYPE: code_trace
+──────────────────────────────────────────────────
+Purpose: Build mental model of HOW code executes.
+Show a 4-6 line code snippet in a retro terminal panel (green-on-black, monospace).
+A pixel "cursor arrow" steps through lines one by one with [NEXT LINE ▶] button.
+At a key line, pause and ask "WHAT IS THE VALUE OF X NOW?" or "WHAT HAPPENS NEXT?"
+Multiple-choice answer with 3 options. Show correct state after.
+After last line: "EXECUTION COMPLETE — OUTPUT: ___" final answer.
+score = 100 correct, 0 wrong.
+
+──────────────────────────────────────────────────
+TYPE: spot_the_error
+──────────────────────────────────────────────────
+Purpose: Sharpen critical thinking by finding mistakes.
+Show a short paragraph, explanation, or code snippet (4-6 lines) with ONE deliberate error.
+Learner clicks/taps the line or word that contains the error (make each line/word clickable).
+On click: highlight selected. Then show [SUBMIT] pixel button.
+Wrong selection → shake + red highlight + reveal correct location.
+Right → green glow + brief explanation of WHY it was wrong.
+score = 100 correct first try, 0 wrong.
+
+──────────────────────────────────────────────────
+TYPE: word_scramble
+──────────────────────────────────────────────────
+Purpose: Recall precise terminology.
+Show a definition/clue, then display the key term with letters SCRAMBLED as individual pixel tiles.
+Learner clicks tiles in the correct order to spell the term.
+Selected tiles move to an answer tray below. [BACKSPACE] removes last tile.
+Correct sequence → tiles flash green + fanfare.
+Wrong → tiles shake red, reset. Up to 3 attempts; after 3 show the answer.
+score = 100 first try, 50 second try, 0 third or revealed.
+
+──────────────────────────────────────────────────
+TYPE: story_branch
+──────────────────────────────────────────────────
+Purpose: Apply concepts to a real-world scenario.
+Tell a short 2-3 sentence scenario (retro RPG dialogue box style with a pixel character sprite made of CSS/unicode).
+Present a DECISION POINT: 2-3 choices that test whether learner applies the concept correctly.
+Each choice leads to a short "consequence" screen (good/bad outcome), then loops to the next decision or ends.
+2 decision points total. Final outcome screen with XP earned.
+score = 100 if both decisions correct, 50 if one correct, 0 if both wrong.
+
+──────────────────────────────────────────────────
+TYPE: type_it
+──────────────────────────────────────────────────
+Purpose: Recall the exact term or short answer by typing it.
+Show a definition or description. Learner types the term/answer in a pixel input box.
+Accept minor spelling variations (case-insensitive, trim whitespace).
+Show a ghost/placeholder that reveals one letter at a time as a hint (every 5 seconds).
+Correct → green typewriter "CORRECT!" with typed text highlighted.
+Wrong (3 attempts) → reveal answer.
+score = 100 no-hints, 50 with 1 hint, 0 with 2+ hints or 3 wrong.
+
+──────────────────────────────────────────────────
+TYPE: elimination
+──────────────────────────────────────────────────
+Purpose: Deduction and critical thinking.
+Start with 6 options — only 1 is correct. Show all 6 as pixel cards.
+Each round: learner eliminates one card they believe is WRONG.
+After each elimination, show a brief clue that narrows it further.
+If they eliminate all 5 wrong ones → WIN. If they eliminate the correct one → instant fail.
+score = 100 won without fail, 50 won after one mis-elimination, 0 eliminated correct.
+
+──────────────────────────────────────────────────
+TYPE: boss_battle  [USE FOR CHALLENGES 9-10]
+──────────────────────────────────────────────────
+"⚠ BOSS APPROACHING" pixel warning animation.
+A pixel boss character (pure CSS/unicode art) with a health bar.
+3 questions in sequence. Each wrong answer = boss gains HP. Right = boss loses HP.
+If boss HP reaches 0: WIN screen. If player HP reaches 0: you still finish but with damage.
+
+═══════════════════════════════════════════════════
+TECHNICAL REQUIREMENTS
+═══════════════════════════════════════════════════
+
+- Single self-contained HTML file — all CSS and JS inline
+- Google Fonts only (Press Start 2P, optionally Courier Prime for code blocks)
+- Viewport: fit in exactly 520px height — NO scrollbars, NO overflow
+- Body margin: 0. Use flex/grid to fill the space.
+- No top nav bar (this runs in an iframe)
+
+When the interaction is complete, call:
+
+  window.parent.postMessage({
+    type: 'challenge_complete',
+    correct: true_or_false,
+    answer: 'learner answer as string',
+    score: 0_to_100,
+    concepts_taught: ['concept A', 'concept B'],
+    session_plan: 'optional — only set on diagnostic'
+  }, '*');
+
+- concepts_taught: list 1-3 specific concepts this interaction covered
+- score: 100 correct first try, 50 partial/hint used, 0 wrong
+- Do NOT include a "Next" button — the parent navigates automatically
+
+═══════════════════════════════════════════════════
+OUTPUT
+═══════════════════════════════════════════════════
+
+Return ONLY the complete HTML starting with <!DOCTYPE html>
+No markdown fences, no explanation, no commentary.

@@ -29,36 +29,11 @@ _RENDER_LIBS_HEAD = """\
   <style>.katex{color:#E8E8FF}.katex-display{overflow-x:auto;padding:8px 0}</style>"""
 
 _RENDER_LIBS_BODY = """\
-  <!-- marked + KaTeX auto-render -->
-  <script src="https://cdn.jsdelivr.net/npm/marked@9/marked.min.js"></script>
+  <!-- KaTeX auto-render -->
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
-      if (typeof marked === "undefined") return;
-
-      // 1. Explicit markdown containers (.markdown class or data-md attribute)
-      document.querySelectorAll("[data-md], .markdown").forEach(function (el) {
-        el.innerHTML = marked.parse(el.dataset.md || el.textContent);
-      });
-
-      // 2. Auto-detect raw markdown in leaf text elements (p, li, td, span, div)
-      //    Only process elements whose text contains markdown syntax and have no
-      //    child elements (so we don't double-render already-structured HTML).
-      var MD_PATTERN = /(\*\*|__|\*[^*]|_[^_]|`[^`]|\[.+?\]\()/;
-      document.querySelectorAll("p, li, td, th, span, div").forEach(function (el) {
-        if (el.children.length > 0) return;           // skip non-leaf nodes
-        var text = el.textContent || "";
-        if (!MD_PATTERN.test(text)) return;           // no markdown detected
-        var rendered = marked.parse(text).trim();
-        // marked wraps output in <p>; unwrap if this is already a block element
-        if (/^<p>/.test(rendered) && rendered.indexOf("</p>") === rendered.length - 4) {
-          rendered = rendered.slice(3, -4);
-        }
-        el.innerHTML = rendered;
-      });
-
-      // 3. Render all math in the page (inline $ and display $$)
       if (typeof renderMathInElement !== "undefined") {
         renderMathInElement(document.body, {
           delimiters: [
@@ -76,7 +51,7 @@ _RENDER_LIBS_BODY = """\
 
 def _inject_render_libs(html: str) -> str:
     """
-    Ensure KaTeX and marked.js are present in every generated HTML page.
+    Ensure KaTeX is present in every generated HTML page.
     - Inserts KaTeX CSS into <head> if not already present.
     - Inserts the JS init block before </body> if not already present.
     Idempotent — safe to call on pages that already include the libs.

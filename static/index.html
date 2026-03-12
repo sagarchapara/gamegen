@@ -229,11 +229,121 @@
     .empty-courses { grid-column: 1/-1; text-align: center; padding: 60px 24px; color: var(--muted); }
     .empty-courses .icon { font-size: 48px; display: block; margin-bottom: 12px; }
 
+    /* ── Tabs ── */
+    .tabs {
+      display: flex; gap: 4px; margin-bottom: 36px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 5px;
+    }
+    .tab-btn {
+      flex: 1; padding: 10px 20px; border-radius: 10px; border: none;
+      font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
+      color: var(--muted); background: transparent; transition: all .2s;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: #fff;
+    }
+    .tab-btn:not(.active):hover { color: var(--text); background: rgba(255,255,255,.04); }
+
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* ── Adaptive Game tab ── */
+    .adaptive-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 28px 32px; margin-bottom: 32px;
+    }
+    .adaptive-card h2 { font-size: 18px; font-weight: 800; margin-bottom: 6px; }
+    .adaptive-card p  { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+
+    .topic-row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .topic-input {
+      flex: 1; min-width: 260px;
+      background: var(--surface2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 16px; color: var(--text); font-size: 14px; font-family: inherit;
+      outline: none; transition: border-color .2s;
+    }
+    .topic-input::placeholder { color: var(--muted); }
+    .topic-input:focus { border-color: var(--primary); }
+
+    /* HUD bar */
+    .game-hud {
+      display: none; align-items: center; gap: 16px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px 20px; margin-bottom: 16px; flex-wrap: wrap;
+    }
+    .hud-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .hud-val {
+      font-size: 20px; font-weight: 800;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .hud-label { font-size: 10px; font-weight: 600; text-transform: uppercase;
+                 letter-spacing: .08em; color: var(--muted); }
+    .hud-sep { width: 1px; height: 36px; background: var(--border); }
+    .hud-progress { flex: 1; min-width: 120px; }
+    .hud-progress-bar { height: 6px; background: var(--border); border-radius: 6px; overflow: hidden; margin-top: 6px; }
+    .hud-progress-fill {
+      height: 100%; border-radius: 6px;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      transition: width .6s ease;
+    }
+    .diff-badge {
+      padding: 4px 12px; border-radius: 100px; font-size: 11px; font-weight: 700;
+    }
+    .diff-badge.easy   { background: rgba(67,233,123,.15);  color: var(--success); }
+    .diff-badge.medium { background: rgba(255,217,61,.15);  color: var(--warning); }
+    .diff-badge.hard   { background: rgba(255,107,107,.15); color: var(--danger);  }
+
+    /* Challenge frame area */
+    .challenge-wrap {
+      position: relative; border-radius: 20px; overflow: hidden;
+      border: 1px solid var(--border); background: var(--surface2);
+      min-height: 520px;
+    }
+    #challengeFrame {
+      width: 100%; height: 520px; border: none; display: block;
+    }
+    .challenge-overlay {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 16px; background: rgba(15,15,26,.92); backdrop-filter: blur(8px);
+      border-radius: 20px; z-index: 10;
+    }
+    .challenge-overlay.hidden { display: none; }
+    .spinner {
+      width: 40px; height: 40px; border-radius: 50%;
+      border: 3px solid var(--border);
+      border-top-color: var(--primary);
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .overlay-text { font-size: 14px; color: var(--muted); font-weight: 500; }
+
+    /* Game-over panel */
+    .game-over {
+      display: none; flex-direction: column; align-items: center; text-align: center;
+      gap: 16px; padding: 48px 32px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+    }
+    .game-over.visible { display: flex; }
+    .game-over .trophy { font-size: 56px; }
+    .game-over h3 { font-size: 24px; font-weight: 800; }
+    .game-over .final-score {
+      font-size: 48px; font-weight: 900;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .game-over p { color: var(--muted); font-size: 14px; }
+
     @media (max-width: 600px) {
       .topbar { padding: 0 16px; }
       .page { padding: 24px 16px 60px; }
       .gen-card { padding: 20px; }
       .url-row { flex-direction: column; }
+      .adaptive-card { padding: 20px; }
+      .topic-row { flex-direction: column; }
     }
   </style>
 </head>
@@ -245,6 +355,15 @@
 </nav>
 
 <div class="page">
+
+  <!-- ── Tabs ── -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('generator')">🎓 Course Generator</button>
+    <button class="tab-btn"        onclick="switchTab('adaptive')">⚡ Adaptive Game</button>
+  </div>
+
+  <!-- ══════════════ TAB: Course Generator ══════════════ -->
+  <div class="tab-pane active" id="tab-generator">
 
   <!-- ── Generate ── -->
   <p class="section-head">Generate New Course</p>
@@ -305,6 +424,72 @@
   <div class="courses-grid" id="coursesGrid">
     <div class="empty-courses"><span class="icon">📚</span>Loading…</div>
   </div>
+
+  </div><!-- end #tab-generator -->
+
+  <!-- ══════════════ TAB: Adaptive Game ══════════════ -->
+  <div class="tab-pane" id="tab-adaptive">
+
+    <div class="adaptive-card">
+      <h2>Adaptive Learning Game</h2>
+      <p>Type any topic — Gemini generates challenges on the fly and adapts difficulty based on your performance.</p>
+      <div class="topic-row">
+        <input id="topicInput" class="topic-input" type="text"
+               placeholder="e.g. Python list comprehensions, photosynthesis, WWII causes…"
+               autocomplete="off"/>
+        <button class="gen-btn" id="adaptiveBtn" onclick="startAdaptiveGame()">⚡ Start Game</button>
+      </div>
+    </div>
+
+    <!-- HUD -->
+    <div class="game-hud" id="gameHud">
+      <div class="hud-stat">
+        <span class="hud-val" id="hudScore">0</span>
+        <span class="hud-label">Score</span>
+      </div>
+      <div class="hud-sep"></div>
+      <div class="hud-stat">
+        <span class="hud-val" id="hudCorrect">0</span>
+        <span class="hud-label">Correct</span>
+      </div>
+      <div class="hud-sep"></div>
+      <div class="hud-stat">
+        <span class="hud-val" id="hudStreak">0</span>
+        <span class="hud-label">Streak</span>
+      </div>
+      <div class="hud-sep"></div>
+      <div class="hud-stat">
+        <span class="diff-badge medium" id="hudDiff">medium</span>
+        <span class="hud-label">Difficulty</span>
+      </div>
+      <div class="hud-sep"></div>
+      <div class="hud-progress">
+        <span class="hud-label" id="hudProgress">Challenge 0 / 10</span>
+        <div class="hud-progress-bar">
+          <div class="hud-progress-fill" id="hudProgressFill" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Challenge frame + overlay -->
+    <div class="challenge-wrap" id="challengeWrap" style="display:none">
+      <div class="challenge-overlay" id="challengeOverlay">
+        <div class="spinner"></div>
+        <div class="overlay-text" id="overlayText">Generating challenge…</div>
+      </div>
+      <iframe id="challengeFrame" sandbox="allow-scripts allow-same-origin"></iframe>
+    </div>
+
+    <!-- Game over -->
+    <div class="game-over" id="gameOver">
+      <div class="trophy">🏆</div>
+      <h3>Game Complete!</h3>
+      <div class="final-score" id="finalScore">0</div>
+      <p id="finalMsg">Great effort!</p>
+      <button class="gen-btn" onclick="resetAdaptiveGame()">Play Again</button>
+    </div>
+
+  </div><!-- end #tab-adaptive -->
 
 </div>
 
@@ -487,6 +672,156 @@
   // Initial load
   loadCourses();
   loadJobs();
+
+  // ─── Tab switching ───────────────────────────────────────────────────────
+  function switchTab(name) {
+    document.querySelectorAll('.tab-btn').forEach((b, i) => {
+      b.classList.toggle('active', ['generator','adaptive'][i] === name);
+    });
+    document.querySelectorAll('.tab-pane').forEach(p => {
+      p.classList.toggle('active', p.id === 'tab-' + name);
+    });
+  }
+
+  // ─── Adaptive Game ───────────────────────────────────────────────────────
+  let adaptiveSession = null;
+  let adaptiveCorrect = 0;
+  let adaptiveTotal   = 0;
+
+  async function startAdaptiveGame() {
+    const topic = $('topicInput').value.trim();
+    if (!topic) { $('topicInput').focus(); return; }
+
+    resetAdaptiveUI();
+
+    $('adaptiveBtn').disabled = true;
+    $('challengeWrap').style.display = 'block';
+    $('gameHud').style.display = 'flex';
+    $('overlayText').textContent = 'Generating first challenge…';
+    $('challengeOverlay').classList.remove('hidden');
+
+    const res = await fetch('/api/adaptive/start', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({topic}),
+    }).then(r => r.json()).catch(e => ({error: String(e)}));
+
+    if (res.error) {
+      alert('Error: ' + res.error);
+      $('adaptiveBtn').disabled = false;
+      $('challengeWrap').style.display = 'none';
+      $('gameHud').style.display = 'none';
+      return;
+    }
+
+    adaptiveSession = {
+      session_id:    res.session_id,
+      challenge_num: res.challenge_number,
+      total:         res.total_challenges,
+      score:         0,
+      correct:       0,
+      difficulty:    res.difficulty,
+    };
+
+    updateHUD(0, 0, 0, res.difficulty, res.challenge_number, res.total_challenges);
+    loadChallenge(res.html);
+  }
+
+  function loadChallenge(html) {
+    const frame = $('challengeFrame');
+    const blob  = new Blob([html], {type: 'text/html'});
+    const url   = URL.createObjectURL(blob);
+    frame.onload = () => {
+      $('challengeOverlay').classList.add('hidden');
+      URL.revokeObjectURL(url);
+    };
+    frame.src = url;
+  }
+
+  // Listen for challenge_complete messages from iframe
+  window.addEventListener('message', async (e) => {
+    if (!e.data || e.data.type !== 'challenge_complete') return;
+    if (!adaptiveSession) return;
+
+    const {correct, answer, score,
+           concepts_taught = [], session_plan = ''} = e.data;
+
+    // Update local counters immediately
+    adaptiveSession.score += score;
+    if (correct) { adaptiveSession.correct += 1; adaptiveCorrect += 1; }
+    adaptiveTotal += 1;
+
+    // Show overlay while loading next
+    $('challengeOverlay').classList.remove('hidden');
+    $('overlayText').textContent = correct ? '✓ Correct! Loading next challenge…' : '✗ Loading next challenge…';
+
+    const res = await fetch('/api/adaptive/next', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        session_id: adaptiveSession.session_id,
+        correct, answer, score, concepts_taught, session_plan,
+      }),
+    }).then(r => r.json()).catch(e => ({error: String(e)}));
+
+    if (res.error) {
+      $('overlayText').textContent = 'Error: ' + res.error;
+      return;
+    }
+
+    if (res.complete) {
+      showGameOver(res.score, res.total_correct, res.total_challenges);
+      return;
+    }
+
+    adaptiveSession.challenge_num = res.challenge_number;
+    adaptiveSession.difficulty    = res.difficulty;
+
+    updateHUD(res.score, res.total_correct, 0, res.difficulty, res.challenge_number, res.total_challenges);
+    loadChallenge(res.html);
+  });
+
+  function updateHUD(score, correct, streak, difficulty, challengeNum, total) {
+    $('hudScore').textContent   = score;
+    $('hudCorrect').textContent = correct;
+    $('hudProgress').textContent = `Challenge ${challengeNum} / ${total}`;
+    $('hudProgressFill').style.width = Math.round(challengeNum / total * 100) + '%';
+
+    const diffEl = $('hudDiff');
+    diffEl.textContent = difficulty;
+    diffEl.className   = 'diff-badge ' + difficulty;
+  }
+
+  function showGameOver(score, correct, total) {
+    $('challengeWrap').style.display = 'none';
+    $('gameHud').style.display = 'none';
+    $('adaptiveBtn').disabled = false;
+
+    const pct = Math.round(correct / total * 100);
+    let msg = pct >= 80 ? 'Outstanding performance!' : pct >= 60 ? 'Good effort — keep practicing!' : 'Keep going — you\'ll get there!';
+
+    $('finalScore').textContent = score;
+    $('finalMsg').textContent   = `${correct}/${total} correct (${pct}%) — ${msg}`;
+    $('gameOver').classList.add('visible');
+  }
+
+  function resetAdaptiveGame() {
+    $('gameOver').classList.remove('visible');
+    $('challengeWrap').style.display = 'none';
+    $('gameHud').style.display = 'none';
+    adaptiveSession = null;
+    adaptiveCorrect = 0;
+    adaptiveTotal   = 0;
+  }
+
+  function resetAdaptiveUI() {
+    $('gameOver').classList.remove('visible');
+    adaptiveCorrect = 0;
+    adaptiveTotal   = 0;
+    updateHUD(0, 0, 0, 'medium', 0, 10);
+  }
+
+  $('topicInput').addEventListener('keydown', e => { if (e.key === 'Enter') startAdaptiveGame(); });
 </script>
 </body>
 </html>
